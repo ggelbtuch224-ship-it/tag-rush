@@ -22,7 +22,7 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
 
   | Power | What it does | Recharge |
   |---|---|---|
-  | 🪽 Double Jump | Jump again in mid-air | 8s |
+  | 🪽 Double Jump | Jump again in mid-air: just press JUMP a second time (or the POWER key) | 8s |
   | 🚀 Rocket Leap | Blast straight up | 14s |
   | 💨 Turbo Dash | Huge burst forward | 10s |
   | ⚡ Speed Rush | Super speed for 4s | 16s |
