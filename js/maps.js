@@ -140,12 +140,12 @@
         b.clear(31, 34, 9, 2); b.clear(35, 33, 2, 1);
         b.set(35, 32, 2); b.set(36, 32, 2); // closed trapdoor: you can stand on it, and jump up through it from below
       },
-      // stand on a pressure plate for 1.5 seconds: the trapdoors open for 10 seconds
+      // stand on a pressure plate for 1 second: the trapdoors open for 10 seconds
       doors: [{
         plates: [{ x0: 31, x1: 32, y: 32 }, { x0: 47, x1: 48, y: 32 }],
         tiles: [[35, 32], [36, 32], [43, 32], [44, 32]],
         room: [31, 34, 48, 35], shafts: [[35, 33], [36, 33], [43, 33], [44, 33]],
-        prize: [40, 36], hold: 1.5, open: 10,
+        prize: [40, 36], hold: 1, open: 10,
       }],
     },
     {
