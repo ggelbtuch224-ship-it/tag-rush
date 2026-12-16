@@ -171,6 +171,7 @@
             let li = list[i];
             if (!p.canAct) li = { l: false, r: false, j: false, dash: 0 };
             if (this.noPowers) li.pw = false;
+            else if (p.power === 'double' && p.canAct && p.powerCd <= 0 && TR.airJumpPress(p, li)) li.pw = 1; // W again in the air = double jump
             p.input = li;
             if (li.pw && p.canAct && p.powerCd <= 0) this.usePower(p);
             this.updatePlayer(p, li, i > 0);
@@ -181,6 +182,7 @@
         if (!p.canAct) inp = { l: false, r: false, j: false, dash: 0 };
         if (this.noPowers) inp.pw = false;
         else if (p.kind === 'bot' && p.canAct) inp.pw = this.botWantsPower(p);
+        else if (p.kind !== 'bot' && p.power === 'double' && p.canAct && p.powerCd <= 0 && TR.airJumpPress(p, inp)) inp = Object.assign({}, inp, { pw: 1 }); // W again in the air = double jump
         p.input = inp;
         if (inp.pw && p.canAct && p.powerCd <= 0) this.usePower(p);
         this.updatePlayer(p, inp);

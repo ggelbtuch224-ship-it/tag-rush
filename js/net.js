@@ -46,6 +46,7 @@
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.t === 'hello') {
+          if (msg.v !== TR.GAME_VERSION) { conn.send({ t: 'oldver' }); setTimeout(() => conn.close(), 300); return; }
           if (this.members.length >= 10) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); return; }
           if (this.inGame) { conn.send({ t: 'busy' }); setTimeout(() => conn.close(), 300); return; }
           id = 'p' + TR.uid().slice(0, 5);
@@ -109,11 +110,12 @@
         peer.on('error', (err) => { if (err.type === 'peer-unavailable') fail('No party with code ' + code); else if (!settled) fail(niceErr(err)); else this.emit('closed', 'Connection problem'); });
         peer.on('open', () => {
           const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
-          conn.on('open', () => conn.send(Object.assign({ t: 'hello' }, me)));
+          conn.on('open', () => conn.send(Object.assign({ t: 'hello', v: TR.GAME_VERSION }, me)));
           conn.on('data', (msg) => {
             if (!msg || typeof msg !== 'object') return;
             if (msg.t === 'welcome') { clearTimeout(timer); settled = true; this.peer = peer; this.hostConn = conn; this.myId = msg.id; this.code = code; resolve(code); }
             else if (msg.t === 'full') fail('That party is full');
+            else if (msg.t === 'oldver') fail('You and the host have different versions of the game. BOTH of you: refresh the page (Ctrl + F5), then try again.');
             else if (msg.t === 'busy') fail('That party is in a match — try again when it ends');
             else if (msg.t === 'lobby') { this.members = msg.members; this.settings = msg.settings; this.emit('lobby', msg); }
             else this.emit(msg.t, msg);
@@ -149,6 +151,12 @@
   TR.Party = Party;
 
   // ---------- client-side view of a match, built from host snapshots ----------
+  // the movement part of powers, copied from Game.usePower so the joiner sees them instantly
+  TR.PRED_POWERS = {
+    double: (b, fx) => { b.vy = -TR.PHYS.JUMP * (fx.jump ? 1.28 : 1); b.onGround = false; },
+    rocket: (b) => { b.vy = -TR.PHYS.PAD * 0.92; b.onGround = false; },
+    dash: (b) => { b.dashT = 0.36; b.dashDir = b.facing || 1; b.dashCd = 0; },
+  };
   class RemoteView {
     constructor(cfg, myId) {
       this.cfg = cfg; this.mode = cfg.mode; this.map = TR.mapById(cfg.mapId); this.myId = myId;
@@ -181,6 +189,10 @@
         this.hist.push(h);
         if (this.hist.length > 120) this.hist.shift();
         const pm = this.predMods(r); b.phase = !!pm.fx.ghost;
+        // my power: fire it here too (same moment as the host), so I don't snap when the host does it
+        const pow = r[14], ready = !this.cfg.noPowers && !(r[15] > 0) && !(this.lastFire && seq - this.lastFire < 45) && !this.hist.some((x) => x.fire);
+        if (ready && TR.PRED_POWERS[pow] && (inp.pw || (pow === 'double' && TR.airJumpPress(b, inp)))) { h.fire = pow; this.lastFire = seq; }
+        if (h.fire) TR.PRED_POWERS[h.fire](b, pm.fx);
         TR.stepActor(this.world, b, inp, TR.DT, pm.m);
         h.px = b.x; h.py = b.y; // where I predicted I'd be after this key press
       } else this.hist.length = 0;
@@ -203,7 +215,7 @@
       if (!this.hist.length) { b.dashT = r[11]; b.dashCd = r[12]; } // otherwise exact values came from my own history
       if (b.onGround) b.coyote = Math.max(b.coyote, TR.PHYS.COYOTE);
       const pm = this.predMods(r); b.phase = !!pm.fx.ghost;
-      for (const h of this.hist) TR.stepActor(this.world, b, h.inp, TR.DT, pm.m);
+      for (const h of this.hist) { if (h.fire) TR.PRED_POWERS[h.fire](b, pm.fx); TR.stepActor(this.world, b, h.inp, TR.DT, pm.m); }
       if (old) {
         const ex = old.x - b.x, ey = old.y - b.y;
         if (Math.abs(ex) + Math.abs(ey) > 160) { this.errX = 0; this.errY = 0; } // a real jump (teleport, blink): snap

@@ -88,6 +88,9 @@
   // One physics step for a player-like body driven by input {l,r,j,dash}.
   // mods: {speed, jump, grav, doubleJump}
   // Returns an event string ('jump','djump','pad','land','dash') or null.
+  TR.GAME_VERSION = '2026-12-16c'; // host and joiner must match
+  // Double Jump power: a fresh jump press while in the air (and no free air-jump left) fires it
+  TR.airJumpPress = (b, inp) => !!inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && !(b.airJumps > 0) && !(b.dashT > 0);
   TR.stepActor = function (world, b, inp, dt, mods) {
     const P = TR.PHYS;
     const sm = mods ? mods.speed : 1, jm = mods ? mods.jump : 1, gm = mods ? mods.grav : 1;
