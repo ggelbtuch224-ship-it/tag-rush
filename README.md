@@ -4,12 +4,14 @@
 
 **Game link:** https://ggelbtuch224-ship-it.github.io/tag-rush/
 
+**Also on Netlify:** https://tag-rush1.netlify.app/
+
 
 A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the clock hits zero.
 
 ## What's in it
 
-- **7 big maps:** Sunny Meadows, Frost Peak (no sliding), Neon City, Lava Forge, Jungle Temple, Desert Ruins and Sky Station. Each has jump pads, one-way platforms and random teleporters. Going through a teleporter plays a short animation: you get sucked into the portal, fly as a glowing comet, and pop out the other side.
+- **7 big maps:** Sunny Meadows, Frost Peak (no sliding), Neon City, Pirate Cove, Jungle Temple, Desert Ruins and Sky Station. Each has jump pads, one-way platforms and random teleporters. Going through a teleporter plays a short animation: you get sucked into the portal, fly as a glowing comet, and pop out the other side.
 - **3 modes:**
   - **Classic Tag:** whoever is IT when time runs out loses.
   - **Instant comebacks:** the moment you get tagged you can tag right back, with no freeze or cooldown.
