@@ -1,5 +1,10 @@
 # Tag Rush
 
+## ▶ [PLAY TAG RUSH NOW](https://ggelbtuch224-ship-it.github.io/tag-rush/)
+
+**Game link:** https://ggelbtuch224-ship-it.github.io/tag-rush/
+
+
 A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the clock hits zero.
 
 ## What's in it
