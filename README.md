@@ -41,6 +41,8 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
   - P2: I J L (K = dash, O = power)
   - P3: arrow keys (Right-Shift = power)
   - Every key can be changed under Controls.
+
+**Secret combo:** hold LEFT + RIGHT + DASH together (A + D + S for player 1), then press JUMP: you get **4 jumps in a row** straight up.
 - **Online parties** for different devices: one player creates a party, and the others type its 5-letter code.
 - **Accounts with username + password** (no email). They save coins, level, wins and skins.
 - **Shop** with 23 skins, 15 hats and 10 trails, plus a **profile** and a **leaderboard**.
