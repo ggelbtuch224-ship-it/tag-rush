@@ -233,7 +233,7 @@
         while (v.pacc >= DT && n < 6) {
           const inp = v.phase === 'play' ? TR.input.read(0, true) : { l: false, r: false, j: false, dash: 0, pw: false }; // keys pressed before GO don't count (keeps host and screen in step)
           const seq = v.tickInput(inp); if (!first) first = seq;
-          batch.push([inp.l ? 1 : 0, inp.r ? 1 : 0, inp.j ? 1 : 0, inp.dash || 0, inp.pw ? 1 : 0]);
+          batch.push([inp.l ? 1 : 0, inp.r ? 1 : 0, inp.j ? 1 : 0, inp.dash || 0, inp.pw ? 1 : 0, inp.c ? 1 : 0]);
           v.pacc -= DT; n++;
         }
         if (n >= 6) v.pacc = 0;

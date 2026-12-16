@@ -39,7 +39,10 @@
       let pw = 0;
       if (s.pw) { pw = 1; s.pw = 0; }
       if (slot === 0 && touch.pw) { pw = 1; touch.pw = 0; }
-      return { l, r, j, dash, pw };
+      // secret combo: hold LEFT + RIGHT + DASH together, then jump = 4 jumps in a row
+      const c = l && r && (keys.has(b.dash) || (solo && this.soloArrows && slot === 0 && keys.has('ArrowDown')));
+      if (c) dash = 0; // holding the combo never dashes
+      return { l, r, j, dash, pw, c };
     },
     clear() { keys.clear(); },
   });

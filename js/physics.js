@@ -13,7 +13,7 @@
     ACC_G: 3800,    // ground acceleration
     ACC_A: 2600,    // air acceleration
     FRIC: 4200,     // ground braking (same on every map: no sliding)
-    JUMP: 820,      // jump velocity (~4.8 tiles high)
+    JUMP: 845,      // jump velocity (~5.1 tiles high)
     JUMP_CUT: 0.45, // release jump early = short hop
     PAD: 1400,      // jump pad launch (~14 tiles high)
     COYOTE: 0.08,
@@ -88,9 +88,9 @@
   // One physics step for a player-like body driven by input {l,r,j,dash}.
   // mods: {speed, jump, grav, doubleJump}
   // Returns an event string ('jump','djump','pad','land','dash') or null.
-  TR.GAME_VERSION = '2026-12-16e'; // host and joiner must match
+  TR.GAME_VERSION = '2026-12-16f'; // host and joiner must match
   // Double Jump power: a fresh jump press while in the air (and no free air-jump left) fires it
-  TR.airJumpPress = (b, inp) => !!inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && !(b.airJumps > 0) && !(b.dashT > 0);
+  TR.airJumpPress = (b, inp) => !!inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && !(b.airJumps > 0) && !(b.dashT > 0) && !(inp.c && b.comboJumps > 0);
   TR.stepActor = function (world, b, inp, dt, mods) {
     const P = TR.PHYS;
     const sm = mods ? mods.speed : 1, jm = mods ? mods.jump : 1, gm = mods ? mods.grav : 1;
@@ -128,6 +128,9 @@
       b.vy = -P.JUMP * jm; b.coyote = 0; b.buffer = 0; b.jumping = true; b.padLaunch = false; ev = 'jump';
     } else if (inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && b.airJumps > 0) {
       b.vy = -P.JUMP * 0.92 * jm; b.airJumps--; b.buffer = 0; b.jumping = true; b.padLaunch = false; ev = 'djump';
+    } else if (inp.c && inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && b.comboJumps > 0) {
+      // secret combo (hold LEFT + RIGHT + DASH): 3 extra jumps in the air = 4 jumps in a row
+      b.vy = -P.JUMP * 0.92 * jm; b.comboJumps--; b.buffer = 0; b.jumping = true; b.padLaunch = false; ev = 'djump';
     }
     // variable jump height
     if (!inp.j && b.jumping && b.vy < -P.JUMP * P.JUMP_CUT * jm) b.vy = -P.JUMP * P.JUMP_CUT * jm;
@@ -143,6 +146,7 @@
     if (b.onGround) {
       b.coyote = P.COYOTE;
       b.airJumps = mods && mods.doubleJump ? 1 : 0;
+      b.comboJumps = 3;
       if (!wasGround) ev = ev || 'land';
       if (b.groundType === TR.PAD) {
         b.vy = -P.PAD * (jm > 1 ? 1.1 : 1); b.onGround = false; b.coyote = 0; b.jumping = false; b.padLaunch = true; ev = 'pad';
@@ -152,6 +156,6 @@
   };
 
   TR.newBody = function (x, y, w, h) {
-    return { x, y, w: w || TR.PHYS.PW, h: h || TR.PHYS.PH, vx: 0, vy: 0, onGround: false, groundType: 0, coyote: 0, buffer: 0, jHeld: false, jumping: false, airJumps: 0, facing: 1, dashT: 0, dashCd: 0, dashDir: 1, padLaunch: false };
+    return { x, y, w: w || TR.PHYS.PW, h: h || TR.PHYS.PH, vx: 0, vy: 0, onGround: false, groundType: 0, coyote: 0, buffer: 0, jHeld: false, jumping: false, airJumps: 0, comboJumps: 0, facing: 1, dashT: 0, dashCd: 0, dashDir: 1, padLaunch: false };
   };
 })();

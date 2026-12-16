@@ -49,6 +49,22 @@
   }
 
   function finish(def, b) {
+    // landings closer together: grow every ledge 1 tile each way, but only where there's still a
+    // wide gap left to fall through (so no floor gets sealed off) and no wall right next to it
+    const g = (x, y) => b.get(x >= W / 2 ? W - 1 - x : x, y); // the right half is mirrored later
+    const grow = [];
+    for (let y = 2; y < FLOOR; y++) for (let x = 1; x < W / 2; x++) {
+      if (b.get(x, y) !== 2) continue;
+      for (const d of [-1, 1]) {
+        const nx = x + d;
+        if (nx < 1 || nx >= W / 2) continue;
+        let ok = true;
+        for (let k = 0; k <= 3 && ok; k++) if (g(nx + d * k, y) !== 0) ok = false; // a gap of 3+ stays open
+        for (let yy = y - 2; yy <= y + 2 && ok; yy++) for (let xx = nx - 2; xx <= nx + 2; xx++) { const t = g(xx, yy); if (t === 1 || t === 3) { ok = false; break; } }
+        if (ok && g(nx, y - 1) === 0 && g(nx, y + 1) === 0) grow.push([nx, y]);
+      }
+    }
+    if (!def.noGrow) for (const [x, y] of grow) b.set(x, y, 2);
     // mirror left half onto right half
     for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) b.t[y * W + (W - 1 - x)] = b.t[y * W + x];
     return { id: def.id, name: def.name, theme: def.theme, desc: def.desc, w: W, h: H, tiles: b.t, doors: def.doors || null };
@@ -150,7 +166,7 @@
     {
       id: 'desert', name: 'Desert Ruins', theme: 'desert', desc: 'A giant pyramid, pillars and an old bridge.',
       build(b) {
-        b.pyramid(3, 22, FLOOR, 2, 4, 5); // the great pyramid
+        for (let k = 0; k < 5; k++) b.solid(1, FLOOR - (k + 1) * 4, 22 - 2 * k, 4); // the great pyramid, built against the wall (steps face the middle)
         b.tower(29, 2, 28); b.clear(29, 37, 2, 3); b.plat(31, 28, 9); // pillars (with an arch to run under) + broken bridge
         b.pad(34, FLOOR);
         b.plat(25, 36, 3); b.plat(24, 32, 4);

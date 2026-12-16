@@ -59,7 +59,7 @@
         } else if (msg.t === 'in' && id && msg.b) {
           // numbered inputs, one per client tick: the host plays them back one per game tick
           const q = this.inq[id] || (this.inq[id] = []);
-          msg.b.forEach((a, k) => q.push({ s: msg.s + k, l: !!a[0], r: !!a[1], j: !!a[2], dash: a[3] | 0, pw: a[4] | 0 }));
+          msg.b.forEach((a, k) => q.push({ s: msg.s + k, l: !!a[0], r: !!a[1], j: !!a[2], dash: a[3] | 0, pw: a[4] | 0, c: !!a[5] }));
         } else if (msg.t === 'in' && id) {
           const a = msg.i || [];
           const prev = this.inputs[id];
@@ -91,7 +91,7 @@
       // a huge pile-up (over 1.5s behind): skip ahead, keeping any dash / power / jump presses
       while (q.length > 90) { const d = q.shift(); q[0].dash = q[0].dash || d.dash; q[0].pw = q[0].pw || d.pw; q[0].j = q[0].j || d.j; }
       const n = q.length > 3 ? 2 : 1, out = [];
-      for (let i = 0; i < n && q.length; i++) { const k = q.shift(); this.acks[id] = k.s; out.push({ l: k.l, r: k.r, j: k.j, dash: k.dash, pw: k.pw }); }
+      for (let i = 0; i < n && q.length; i++) { const k = q.shift(); this.acks[id] = k.s; out.push({ l: k.l, r: k.r, j: k.j, dash: k.dash, pw: k.pw, c: k.c }); }
       return out;
     }
     takeInput(id) { const a = this.takeInputs(id); return a.length ? a[a.length - 1] : null; }
@@ -186,7 +186,7 @@
       const r = latest && latest.pl.find((x) => x[0] === this.myId);
       if (this.pred && this.canPredict(r, latest.ph)) {
         const b = this.pred;
-        const h = { seq, inp, st: { coyote: b.coyote, buffer: b.buffer, jHeld: b.jHeld, jumping: b.jumping, airJumps: b.airJumps, dashDir: b.dashDir, dashT: b.dashT, dashCd: b.dashCd, facing: b.facing, padLaunch: b.padLaunch, groundType: b.groundType } };
+        const h = { seq, inp, st: { coyote: b.coyote, buffer: b.buffer, jHeld: b.jHeld, jumping: b.jumping, airJumps: b.airJumps, comboJumps: b.comboJumps, dashDir: b.dashDir, dashT: b.dashT, dashCd: b.dashCd, facing: b.facing, padLaunch: b.padLaunch, groundType: b.groundType } };
         this.hist.push(h);
         if (this.hist.length > 120) this.hist.shift();
         const pm = this.predMods(r); b.phase = !!pm.fx.ghost;
