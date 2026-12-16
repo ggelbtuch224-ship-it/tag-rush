@@ -415,6 +415,10 @@
           case 'round': this.banner = { text: 'Round ' + e.n, t: 0, life: 1.4, col: '#ffd23f', big: true }; S.play('go'); break;
           case 'msg': this.banner = { text: e.text, t: 0, life: 2.2, col: e.color || '#fff' }; break;
           case 'feed': this.feed.unshift({ text: e.text, col: e.color, t: 0 }); this.feed.length = Math.min(this.feed.length, 5); break;
+          case 'door':
+            this.feed.unshift({ text: e.open ? '🔓 A trapdoor opened! Treasure in the hold!' : '🔒 The trapdoors closed', col: e.open ? '#ffd23f' : '#c9b18a', t: 0 }); this.feed.length = Math.min(this.feed.length, 5);
+            if (e.open) { this.burst(e.x, e.y, 22, '#ffd23f', 240, 0.6, 4, { type: 'star' }); S.play('pad', near(e.x, e.y)); }
+            break;
           case 'over': this.banner = { text: e.text, t: 0, life: 3.5, col: '#ffd23f' }; break;
         }
       }
@@ -587,6 +591,8 @@
       ctx.drawImage(this.tiles, sx0, sy0, sw, sh, sx0, sy0, sw, sh);
       const view = { x0: cx - halfW - 64, x1: cx + halfW + 64, y0: cy - halfH - 64, y1: cy + halfH + 64 };
       const inView = (x, y) => x > view.x0 && x < view.x1 && y > view.y0 && y < view.y1;
+      // pressure plates + trapdoors
+      if (state.doors) for (const d of state.doors) this.drawDoor(ctx, d);
       // pads
       for (const pd of this.pads) if (inView(pd.x + T, pd.y)) this.drawPad(ctx, pd);
       // traps
@@ -718,6 +724,42 @@
       ctx.font = '18px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(def.icon, 0, 1);
       ctx.restore();
+    }
+    drawDoor(ctx, d) {
+      // the dark inside of the secret room (so you don't see the sky through the ship)
+      ctx.fillStyle = '#2a1a0e';
+      if (d.room) ctx.fillRect(d.room[0] * T, d.room[1] * T, (d.room[2] - d.room[0] + 1) * T, (d.room[3] - d.room[1] + 1) * T);
+      for (const [tx, ty] of d.shafts || []) ctx.fillRect(tx * T, ty * T, T, T);
+      ctx.fillStyle = 'rgba(255,200,90,0.10)'; if (d.room) for (let x = d.room[0]; x <= d.room[2]; x += 6) ctx.fillRect(x * T + 10, d.room[1] * T, 3, (d.room[3] - d.room[1] + 1) * T); // ribs
+      // trapdoors (pairs of tiles)
+      for (let i = 0; i < d.tiles.length; i += 2) {
+        const [tx, ty] = d.tiles[i], x = tx * T, y = ty * T;
+        if (d.isOpen) {
+          ctx.fillStyle = '#2a1a0e'; ctx.fillRect(x, y, T * 2, T);
+          ctx.fillStyle = '#9c6a3a'; ctx.fillRect(x - 6, y - 26, 6, 26); // the lid flipped up
+          const blink = 0.5 + 0.5 * Math.sin(this.time * 6);
+          ctx.strokeStyle = `rgba(255,215,90,${0.5 + 0.5 * blink})`; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, T * 2 - 3, T - 3);
+        } else {
+          ctx.fillStyle = '#8a5a30'; ctx.fillRect(x, y, T * 2, 10);
+          ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x, y, T * 2, 2); ctx.fillRect(x + T - 1, y, 2, 10);
+          ctx.strokeStyle = '#d7c27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + T, y + 6, 4, 0, 6.3); ctx.stroke(); // iron ring
+        }
+      }
+      // plates: a brass button on the deck, with a ring that fills up while someone stands on it
+      const k = d.isOpen ? 1 : TR.clamp(d.held / d.hold, 0, 1);
+      for (const pl of d.plates) {
+        const x = pl.x0 * T + 3, w = (pl.x1 - pl.x0 + 1) * T - 6, y = pl.y * T, cx = x + w / 2;
+        const press = k > 0 && !d.isOpen ? 2 : 0;
+        ctx.fillStyle = '#5a4a2a'; ctx.fillRect(x - 2, y - 5, w + 4, 5);
+        ctx.fillStyle = d.isOpen ? '#7dff9a' : k > 0 ? '#ffd23f' : '#d8b04a'; ctx.fillRect(x, y - 7 + press, w, 5);
+        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x + 2, y - 7 + press, w - 4, 1.5);
+        if (k > 0 || d.isOpen) {
+          ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx, y - 70, 16, 0, 6.3); ctx.stroke();
+          ctx.strokeStyle = d.isOpen ? '#7dff9a' : '#ffd23f'; ctx.beginPath(); ctx.arc(cx, y - 70, 16, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(d.isOpen ? Math.ceil(d.openT) : Math.max(1, Math.ceil(d.hold - d.held)), cx, y - 69);
+        }
+      }
     }
     drawShadow(ctx, p, q) {
       if (p.warp && p.warp.phase === 'travel') return;

@@ -166,6 +166,7 @@
       this.byId = {};
       // prediction: my own player moves on my screen right away, then gets corrected by the host
       this.world = new TR.World(this.map);
+      this.doors = (this.map.doors || []).map((d) => Object.assign({}, d, { held: 0, openT: 0, isOpen: false }));
       this.seq = 0; this.hist = []; this.pred = null; this.errX = 0; this.errY = 0; this.pacc = 0;
     }
     canPredict(r, ph) {
@@ -225,6 +226,12 @@
     isChaser(p) { return this.mode === 'freeze' ? p.team === 'red' : p.it; }
     push(s) {
       s.rt = performance.now();
+      // doors: copy the host's state, and open/close them in my own world before re-predicting
+      if (s.dr) s.dr.forEach((r, i) => {
+        const d = this.doors[i]; if (!d) return;
+        const open = !!r[0]; d.held = r[1]; d.openT = r[2];
+        if (open !== d.isOpen) { d.isOpen = open; for (const [tx, ty] of d.tiles) this.world.tiles[ty * this.world.W + tx] = open ? TR.AIR : TR.ONEWAY; }
+      });
       this.reconcile(s);
       this.snaps.push(s); if (this.snaps.length > 30) this.snaps.shift();
     }

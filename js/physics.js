@@ -24,7 +24,7 @@
 
   TR.World = class {
     constructor(map) {
-      this.map = map; this.W = map.w; this.H = map.h; this.tiles = map.tiles;
+      this.map = map; this.W = map.w; this.H = map.h; this.tiles = map.tiles.slice(); // own copy: doors open and close
     }
     tile(tx, ty) {
       if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return TR.SOLID;
@@ -88,7 +88,7 @@
   // One physics step for a player-like body driven by input {l,r,j,dash}.
   // mods: {speed, jump, grav, doubleJump}
   // Returns an event string ('jump','djump','pad','land','dash') or null.
-  TR.GAME_VERSION = '2026-12-16c'; // host and joiner must match
+  TR.GAME_VERSION = '2026-12-16d'; // host and joiner must match
   // Double Jump power: a fresh jump press while in the air (and no free air-jump left) fires it
   TR.airJumpPress = (b, inp) => !!inp.j && !b.jHeld && !b.onGround && b.coyote <= 0 && !(b.airJumps > 0) && !(b.dashT > 0);
   TR.stepActor = function (world, b, inp, dt, mods) {

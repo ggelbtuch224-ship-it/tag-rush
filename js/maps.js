@@ -51,7 +51,7 @@
   function finish(def, b) {
     // mirror left half onto right half
     for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) b.t[y * W + (W - 1 - x)] = b.t[y * W + x];
-    return { id: def.id, name: def.name, theme: def.theme, desc: def.desc, w: W, h: H, tiles: b.t };
+    return { id: def.id, name: def.name, theme: def.theme, desc: def.desc, w: W, h: H, tiles: b.t, doors: def.doors || null };
   }
 
   const DEFS = [
@@ -106,19 +106,31 @@
       build(b) {
         // the ship: deck on row 32, hull narrowing down, a tunnel under the keel
         b.solid(24, 32, 16, 2); b.solid(27, 34, 13, 2); b.solid(30, 36, 10, 2);
-        b.solid(39, 13, 1, 19); // the mast
-        b.plat(34, 13, 5); // crow's nest (cross over the mast up here)
-        b.plat(30, 27, 8); b.plat(33, 21, 5); // sails / yards to climb
+        b.solid(39, 12, 1, 20); // the mast
+        b.plat(32, 12, 7); // crow's nest (cross over the mast up here)
+        b.plat(28, 28, 10); b.plat(30, 20, 8); // sails / yards to climb
         b.solid(24, 30, 2, 2); // the ship's railing at the back
-        // the shore: a rocky cliff with docks
+        // the shore: a rocky cliff with docks. Every level is 4 rows up, ledges close together
         b.solid(1, 30, 5, 10); b.solid(6, 36, 3, 4);
-        b.plat(10, 36, 5); b.plat(18, 36, 5); b.plat(13, 32, 5);
-        b.plat(7, 26, 5); b.plat(17, 27, 5);
-        b.plat(1, 22, 5); b.plat(12, 22, 6); b.plat(24, 23, 5);
-        b.plat(6, 17, 6); b.plat(18, 17, 6); b.plat(28, 16, 4);
-        b.plat(1, 12, 5); b.plat(12, 12, 6); b.plat(23, 11, 6);
+        b.plat(10, 36, 6); b.plat(17, 36, 6);
+        b.plat(12, 32, 8);
+        b.plat(8, 28, 6); b.plat(17, 28, 7);
+        b.plat(1, 24, 6); b.plat(11, 24, 8); b.plat(23, 24, 7);
+        b.plat(5, 20, 7); b.plat(16, 20, 7);
+        b.plat(1, 16, 5); b.plat(10, 16, 8); b.plat(22, 16, 7);
+        b.plat(5, 12, 7); b.plat(17, 12, 7);
         b.pad(15, FLOOR); b.pad(2, 30);
+        // secret cargo hold inside the hull, under a trapdoor in the deck
+        b.clear(31, 34, 9, 2); b.clear(35, 33, 2, 1);
+        b.set(35, 32, 2); b.set(36, 32, 2); // closed trapdoor: you can stand on it, and jump up through it from below
       },
+      // stand on a pressure plate for 3 seconds: the trapdoors open for 10 seconds
+      doors: [{
+        plates: [{ x0: 31, x1: 32, y: 32 }, { x0: 47, x1: 48, y: 32 }],
+        tiles: [[35, 32], [36, 32], [43, 32], [44, 32]],
+        room: [31, 34, 48, 35], shafts: [[35, 33], [36, 33], [43, 33], [44, 33]],
+        prize: [40, 36], hold: 3, open: 10,
+      }],
     },
     {
       id: 'jungle', name: 'Jungle Temple', theme: 'jungle', desc: 'Ancient temple steps and giant trees.',

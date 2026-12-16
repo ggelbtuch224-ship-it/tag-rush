@@ -62,7 +62,10 @@
       this.searchCache = {};
       this.noPowers = !!cfg.noPowers; // players chose 'No powers' before the game
       this.noBoxes = !!cfg.noBoxes;   // players chose 'No boxes' before the game
-      this.spots = this.nav.segs.filter((s) => !s.pad && s.x1 - s.x0 >= 2);
+      this.doors = (this.map.doors || []).map((d) => Object.assign({}, d, { held: 0, openT: 0, isOpen: false }));
+      // secret rooms (behind doors) never get spawns, boxes or teleporters on their own
+      const inRoom = (s) => (this.map.doors || []).some((d) => d.room && s.x0 >= d.room[0] && s.x1 <= d.room[2] && s.y >= d.room[1] && s.y <= d.room[3] + 1);
+      this.spots = this.nav.segs.filter((s) => !s.pad && s.x1 - s.x0 >= 2 && !inRoom(s));
       this.players = cfg.roster.map((r, i) => this.makePlayer(r, i));
       this.setupTeams();
       this.placePlayers();
@@ -193,6 +196,7 @@
         this.checkTags();
         this.updateItems();
         this.updatePortals();
+        this.updateDoors();
         this.updateTraps();
       }
     }
@@ -568,6 +572,34 @@
     }
 
     // ---------------- network snapshot ----------------
+    // ---------------- pressure plates + trapdoors ----------------
+    onPlate(p, pl) { const cx = p.x + p.w / 2; return p.onGround && Math.abs(p.y + p.h - pl.y * T) < 2 && cx >= pl.x0 * T && cx <= (pl.x1 + 1) * T; }
+    inTile(p, tx, ty) { return p.x < (tx + 1) * T && p.x + p.w > tx * T && p.y < (ty + 1) * T && p.y + p.h > ty * T; }
+    updateDoors() {
+      for (const d of this.doors) {
+        if (d.isOpen) {
+          d.openT -= DT;
+          // only shut when nobody is standing in the doorway
+          if (d.openT <= 0 && !this.players.some((p) => p.alive && d.tiles.some(([tx, ty]) => this.inTile(p, tx, ty)))) this.setDoor(d, false);
+          continue;
+        }
+        const on = this.players.some((p) => p.alive && !p.warp && d.plates.some((pl) => this.onPlate(p, pl)));
+        d.held = on ? d.held + DT : Math.max(0, d.held - DT * 2);
+        if (d.held >= d.hold) this.setDoor(d, true);
+      }
+    }
+    setDoor(d, open) {
+      d.isOpen = open; d.held = 0; d.openT = open ? d.open : 0;
+      for (const [tx, ty] of d.tiles) this.world.tiles[ty * this.world.W + tx] = open ? TR.AIR : TR.ONEWAY;
+      this.emit({ t: 'door', open, x: (d.tiles[0][0] + 1) * T, y: d.tiles[0][1] * T });
+      if (open && d.prize && !this.noBoxes) {
+        const x = d.prize[0] * T, y = d.prize[1] * T - 22;
+        if (!this.items.some((i) => Math.hypot(i.x - x, i.y - y) < 60)) {
+          const keys = Object.keys(TR.POWERUPS);
+          this.items.push({ id: this.nextId++, kind: keys[Math.floor(this.rng() * keys.length)], x, y, t: 0 });
+        }
+      }
+    }
     snapshot() {
       const r = (v) => Math.round(v * 10) / 10;
       return {
@@ -577,6 +609,7 @@
         it: this.items.map((i) => [i.id, i.kind, r(i.x), r(i.y), r(i.t)]),
         po: this.portals.map((p) => [p.id, r(p.a.x), r(p.a.y), r(p.b.x), r(p.b.y), r(p.t), p.open ? 1 : 0, r(p.closeT), p.hue]),
         tr: this.traps.map((t) => [t.id, r(t.x), r(t.y), r(t.t)]),
+        dr: this.doors.map((d) => [d.isOpen ? 1 : 0, r(d.held), r(d.openT)]),
       };
     }
   }
