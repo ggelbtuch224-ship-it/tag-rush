@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Tag Rush</title>
+  <meta name="description" content="Tag Rush — a fast 2D tag game. Play with friends on one keyboard or online with a party code." />
+  <meta name="theme-color" content="#151a3a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='22' width='72' height='70' rx='30' fill='%23ff4757'/><circle cx='40' cy='50' r='9' fill='white'/><circle cx='64' cy='50' r='9' fill='white'/><circle cx='42' cy='51' r='4'/><circle cx='66' cy='51' r='4'/><path d='M50 2 L64 16 L56 16 L56 22 L44 22 L44 16 L36 16Z' fill='%23ff2e4d'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <canvas id="menu-bg"></canvas>
+
+  <!-- ================= TOP BAR ================= -->
+  <header id="topbar" class="hidden">
+    <button class="logo-small" data-go="home">TAG <span>RUSH</span></button>
+    <div class="grow"></div>
+    <div class="chip coins" title="Coins"><span class="coin-icon"></span><b id="tb-coins">0</b></div>
+    <div class="chip level" title="Level">LV <b id="tb-level">1</b></div>
+    <button class="chip user" id="tb-user"><canvas width="44" height="44" id="tb-avatar"></canvas><span id="tb-name">Guest</span></button>
+    <button class="chip icon" id="tb-sound" title="Sound">🔊</button>
+  </header>
+
+  <!-- ================= HOME ================= -->
+  <section id="screen-home" class="screen">
+    <div class="home-wrap">
+      <h1 class="logo">TAG<span>RUSH</span></h1>
+      <p class="tagline">Run. Jump. Tag. Don't be IT when the clock hits zero!</p>
+      <div class="home-buttons">
+        <button class="btn big play" data-go="setup">▶ PLAY</button>
+        <button class="btn big online" data-go="online">🌐 ONLINE PARTY</button>
+        <div class="row">
+          <button class="btn" data-go="shop">🛒 Shop</button>
+          <button class="btn" data-go="profile">👤 Profile</button>
+        </div>
+        <div class="row">
+          <button class="btn" data-go="leaderboard">🏆 Leaderboard</button>
+          <button class="btn" data-go="settings">⚙️ Controls</button>
+        </div>
+      </div>
+      <p class="home-hint" id="home-hint"></p>
+    </div>
+  </section>
+
+  <!-- ================= LOCAL SETUP ================= -->
+  <section id="screen-setup" class="screen hidden">
+    <div class="panel wide">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>New Game</h2></div>
+      <div class="setup-grid">
+        <div>
+          <h3>Game mode</h3>
+          <div class="modes" id="setup-modes"></div>
+          <h3>Map</h3>
+          <div class="maps" id="setup-maps"></div>
+        </div>
+        <div class="setup-side">
+          <h3>Players on this device</h3>
+          <div class="seg" id="setup-locals">
+            <button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button>
+          </div>
+          <div id="setup-local-list" class="local-list"></div>
+          <h3>Bots</h3>
+          <div class="stepper"><button id="bots-minus">−</button><b id="bots-count">3</b><button id="bots-plus">+</button></div>
+          <div class="seg diff" id="setup-diff">
+            <button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button>
+          </div>
+          <h3>Time limit</h3>
+          <div class="seg" id="setup-time">
+            <button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button>
+          </div>
+          <h3>Powers</h3><div class="seg" id="setup-powers"><button data-v="on" class="on">⭐ Powers on</button><button data-v="off">🚫 No powers</button></div>
+          <h3>Power-up boxes</h3><div class="seg" id="setup-boxes"><button data-v="on" class="on">🎁 Boxes on</button><button data-v="off">🚫 No boxes</button></div>
+          <div id="setup-team-wrap" class="hidden">
+            <h3>Your team</h3>
+            <div class="seg" id="setup-team"><button data-v="" class="on">Random</button><button data-v="red">🔴 Taggers</button><button data-v="blue">🔵 Runners</button></div>
+          </div>
+          <p class="note" id="setup-note"></p>
+          <button class="btn big play" id="setup-start">START ▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ONLINE ================= -->
+  <section id="screen-online" class="screen hidden">
+    <div class="panel">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>Online Party</h2></div>
+      <div id="online-start">
+        <p class="lead">Play with friends on <b>different devices</b>. One person makes a party and shares the code. Everyone else types the code to join.</p>
+        <button class="btn big play" id="party-create">➕ Create a party</button>
+        <div class="or">or join one</div>
+        <div class="join-row">
+          <input id="party-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" />
+          <button class="btn big online" id="party-join">Join</button>
+        </div>
+        <p class="error" id="online-error"></p>
+      </div>
+      <div id="online-lobby" class="hidden">
+        <div class="code-box">PARTY CODE<b id="lobby-code">-----</b><button class="btn small" id="lobby-copy">Copy</button></div>
+        <h3>Players <span id="lobby-count"></span></h3>
+        <div id="lobby-members" class="members"></div>
+        <h3>Your power</h3><div id="lobby-power"></div>
+        <div id="lobby-host-settings">
+          <h3>Mode</h3><div class="seg" id="lobby-mode"></div>
+          <h3>Map</h3><div class="seg wrap" id="lobby-map"></div>
+          <h3>Bots</h3>
+          <div class="row-inline">
+            <div class="stepper"><button id="lbots-minus">−</button><b id="lbots-count">2</b><button id="lbots-plus">+</button></div>
+            <div class="seg diff" id="lobby-diff"><button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button></div>
+          </div>
+          <h3>Time</h3><div class="seg" id="lobby-time"><button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button></div>
+          <h3>Powers</h3><div class="seg" id="lobby-powers"><button data-v="on" class="on">⭐ Powers on</button><button data-v="off">🚫 No powers</button></div>
+          <h3>Power-up boxes</h3><div class="seg" id="lobby-boxes"><button data-v="on" class="on">🎁 Boxes on</button><button data-v="off">🚫 No boxes</button></div>
+          <button class="btn big play" id="lobby-start">START MATCH ▶</button>
+        </div>
+        <p class="note" id="lobby-wait">Waiting for the host to start…</p>
+        <button class="btn" id="lobby-leave">Leave party</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHOP ================= -->
+  <section id="screen-shop" class="screen hidden">
+    <div class="panel wide">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>Shop</h2><div class="grow"></div><div class="chip coins big-coins"><span class="coin-icon"></span><b id="shop-coins">0</b></div></div>
+      <div class="tabs" id="shop-tabs"><button data-v="skins" class="on">Skins</button><button data-v="hats">Hats</button><button data-v="trails">Trails</button></div>
+      <div class="shop-layout">
+        <div class="shop-preview"><canvas id="shop-preview" width="220" height="220"></canvas><div id="shop-sel-name">—</div><button class="btn big" id="shop-action">Equip</button></div>
+        <div class="shop-grid" id="shop-grid"></div>
+      </div>
+      <p class="note">Earn coins every match: survive, tag players, rescue teammates and win. Logging in each day gives +100 coins.</p>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE ================= -->
+  <section id="screen-profile" class="screen hidden">
+    <div class="panel">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>Profile</h2></div>
+      <div class="profile-top">
+        <canvas id="profile-avatar" width="160" height="160"></canvas>
+        <div>
+          <div class="profile-name" id="profile-name">Guest</div>
+          <div class="profile-sub" id="profile-sub"></div>
+          <div class="xpbar"><div id="profile-xp"></div></div>
+          <div class="profile-sub" id="profile-xptext"></div>
+        </div>
+      </div>
+      <div class="stats" id="profile-stats"></div>
+      <div class="profile-actions" id="profile-actions"></div>
+    </div>
+  </section>
+
+  <!-- ================= LEADERBOARD ================= -->
+  <section id="screen-leaderboard" class="screen hidden">
+    <div class="panel">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>Leaderboard</h2></div>
+      <div class="tabs" id="lb-tabs"><button data-v="wins" class="on">Wins</button><button data-v="level">Level</button><button data-v="coins">Coins earned</button><button data-v="tags">Tags</button></div>
+      <p class="note" id="lb-note"></p>
+      <div id="lb-list" class="lb-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS / CONTROLS ================= -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="panel">
+      <div class="panel-head"><button class="back" data-go="home">←</button><h2>Controls &amp; Settings</h2></div>
+      <p class="lead small">Click <b>Change</b>, then press the keys you want. Double-tap left or right to <b>dash</b> too.</p>
+      <div id="controls-table" class="controls-table"></div>
+      <button class="btn" id="controls-reset">Reset to defaults</button>
+      <h3>Sound</h3>
+      <div class="row-inline">
+        <label class="slider">Volume <input type="range" id="set-volume" min="0" max="1" step="0.05" /></label>
+        <label class="check"><input type="checkbox" id="set-music" /> Music</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AUTH MODAL ================= -->
+  <div id="modal-auth" class="modal hidden">
+    <div class="panel small-panel">
+      <div class="panel-head"><h2 id="auth-title">Log in</h2><div class="grow"></div><button class="back" id="auth-close">✕</button></div>
+      <div class="tabs" id="auth-tabs"><button data-v="login" class="on">Log in</button><button data-v="register">Create account</button></div>
+      <form id="auth-form" autocomplete="on">
+        <label>Username<input id="auth-user" autocomplete="username" maxlength="16" required /></label>
+        <label>Password<input id="auth-pass" type="password" autocomplete="current-password" maxlength="100" required /></label>
+        <p class="error" id="auth-error"></p>
+        <button class="btn big play" type="submit" id="auth-submit">Log in</button>
+      </form>
+      <p class="note" id="auth-note"></p>
+    </div>
+  </div>
+
+  <!-- ================= KEY CAPTURE ================= -->
+  <div id="modal-power" class="modal hidden"><div class="panel power-panel"><div class="panel-head"><button class="back" id="power-close">✕</button><h2 id="power-title">Choose your power</h2></div><p class="note" id="power-sub">Use it with your POWER key. After you use it, it recharges.</p><div class="power-grid" id="power-grid"></div></div></div>
+  <div id="modal-key" class="modal hidden"><div class="panel small-panel center"><h2 id="key-title">Press a key</h2><p class="lead" id="key-sub"></p><p class="note">Press Esc to cancel</p></div></div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="modal-pause" class="modal hidden">
+    <div class="panel small-panel center">
+      <h2>Paused</h2>
+      <button class="btn big play" id="pause-resume">Resume</button>
+      <button class="btn big" id="pause-quit">Quit to menu</button>
+    </div>
+  </div>
+
+  <!-- ================= RESULTS ================= -->
+  <div id="modal-results" class="modal hidden">
+    <div class="panel results">
+      <h2 id="res-title">Results</h2>
+      <p class="lead" id="res-sub"></p>
+      <div id="res-podium" class="podium"></div>
+      <div id="res-table" class="res-table"></div>
+      <div id="res-reward" class="reward"></div>
+      <div class="row">
+        <button class="btn big play" id="res-again">Play again</button>
+        <button class="btn big" id="res-menu">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOUCH CONTROLS ================= -->
+  <div id="touch" class="hidden">
+    <div class="tleft"><button data-touch="l">◀</button><button data-touch="r">▶</button></div>
+    <div class="tright"><button data-touch="pw" class="tpw" id="touch-pw">⭐</button><button data-touch="dash" class="tdash">DASH</button><button data-touch="j" class="tjump">▲</button></div>
+  </div>
+  <button id="pause-btn" class="hidden" title="Pause">⏸</button>
+
+  <div id="toast"></div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/cosmetics.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+# Tag Rush
+
+A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the clock hits zero.
+
+## What's in it
+
+- **7 big maps:** Sunny Meadows, Frost Peak (no sliding), Neon City, Lava Forge, Jungle Temple, Desert Ruins and Sky Station. Each has jump pads, one-way platforms and random teleporters. Going through a teleporter plays a short animation: you get sucked into the portal, fly as a glowing comet, and pop out the other side.
+- **3 modes:**
+  - **Classic Tag:** whoever is IT when time runs out loses.
+  - **Instant comebacks:** the moment you get tagged you can tag right back, with no freeze or cooldown.
+  - **Knockout:** whoever is IT at the end of each round is out; last one standing wins.
+  - **Freeze Tag:** two teams with a timer. Red is IT: tag a Blue player and they freeze in place until a Blue teammate touches them. Red wins as soon as every Blue player is frozen; Blue wins if the time runs out first. At least 3 Red vs 4 Blue, and bots fill the empty spots.
+- **Powers you choose before the match:** each player picks one of 10 powers and uses it with their POWER key. After each use it recharges.
+- **Choose before the game:** on the setup screen (or in the party lobby) pick **⭐ Powers on / 🚫 No powers** and, separately, **🎁 Boxes on / 🚫 No boxes**. Turn both off for a pure tag match.
+
+  | Power | What it does | Recharge |
+  |---|---|---|
+  | 🪽 Double Jump | Jump again in mid-air | 8s |
+  | 🚀 Rocket Leap | Blast straight up | 14s |
+  | 💨 Turbo Dash | Huge burst forward | 10s |
+  | ⚡ Speed Rush | Super speed for 4s | 16s |
+  | 👻 Ghost | Faded for 5s: walk through walls, nobody can tag you (and you can't tag) | Once per game |
+  | 🛡️ Shield | Blocks one tag for 5s | 20s |
+  | ❄️ Freeze Blast | Freezes nearby rivals | 20s |
+  | 🟢 Slime Trap | Sticky trap behind you | 12s |
+  | 🐜 Shrink | Tiny for 5s | 16s |
+  | ✨ Blink | Teleport | 22s |
+
+  Bots pick powers too and use them at the right moment.
+- **12 power-up pickups:** speed, super jump, double jump, feather, shield, ice blast, lightning, tiny, giant, rocket, slime trap and blink. Every player also has a **dash**.
+- **Bots** at Easy, Medium, Hard and Extreme, with 0–11 bots per match.
+- **Same-device play** for up to 3 players on **one shared screen**. The camera zooms out as players spread apart and zooms back in when they come together.
+  - P1: W A D (S = dash, E = power)
+  - P2: I J L (K = dash, O = power)
+  - P3: arrow keys (Right-Shift = power)
+  - Every key can be changed under Controls.
+- **Online parties** for different devices: one player creates a party, and the others type its 5-letter code.
+- **Accounts with username + password** (no email). They save coins, level, wins and skins.
+- **Shop** with 23 skins, 15 hats and 10 trails, plus a **profile** and a **leaderboard**.
+- **Touch controls** on phones and tablets.
+
+## Put it on Netlify
+
+### Option A — drag and drop (fastest)
+
+1. Unzip this folder.
+2. Go to https://app.netlify.com/drop and drag the **unzipped `tag-rush` folder** onto the page.
+3. Done. The whole game works, including online parties.
+
+One limit: drag-and-drop does not install Netlify Functions. Without them, accounts and the leaderboard are saved **on each device** (in the browser), not in the cloud.
+
+### Option B — full version with cloud accounts and a global leaderboard
+
+Use either way below. The server code in `netlify/functions/api.mjs` turns on automatically. Accounts are stored in Netlify Blobs, which needs no setup and no database.
+
+**With GitHub:**
+1. Put this folder in a GitHub repository.
+2. In Netlify, choose **Add new site → Import an existing project** and pick the repository.
+3. Keep the default settings (they come from `netlify.toml`) and deploy.
+
+**With the Netlify CLI** (needs Node.js installed):
+
+```
+cd tag-rush
+npm install
+npx netlify-cli login
+npx netlify-cli deploy --prod
+```
+
+When it is live, the home screen no longer says "Accounts are saved on this device". Accounts and the leaderboard are then shared by everyone.
+
+## How coins work
+
+| Action | Coins |
+|---|---|
+| Staying free (not IT) | +1 every 2 seconds |
+| Tagging someone | +5 |
+| Freezing someone (Freeze Tag) | +4 |
+| Rescuing a teammate (Freeze Tag) | +8 |
+| Surviving a Knockout round | +5 |
+| Winning | +25 to +45 |
+| Daily visit | +100 |
+| Every level-up | +50 |
+
+You also earn XP every match. Levels go up as XP grows.
+
+## Playing locally
+
+Open `index.html` in a browser. It works straight from the file.
+
+For online parties, serve the folder instead, for example:
+
+```
+python -m http.server
+```
+
+Online parties connect the players' browsers directly (WebRTC) through the free public PeerJS service. They don't need any server of your own.
