@@ -212,7 +212,7 @@
         while (acc >= DT && steps < 6) {
           const inputs = {};
           for (const l of sess.locals) inputs[l.id] = TR.input.read(l.slot, sess.locals.length === 1);
-          if (sess.kind === 'host') for (const p of g.players) if (p.kind === 'remote') inputs[p.id] = app.party.takeInput(p.id) || { l: false, r: false, j: false, dash: 0 };
+          if (sess.kind === 'host') for (const p of g.players) if (p.kind === 'remote') inputs[p.id] = app.party.takeInputs(p.id); // a list: 0, 1 or 2 key-press ticks
           g.step(inputs);
           if (g.events.length) {
             renderer.onEvents(g.events, g, g.localIds);
@@ -231,7 +231,7 @@
         // fixed 60Hz input ticks: each one is numbered, sent to the host, and moves my player right away
         const v = sess.view; v.pacc += dt; const batch = []; let first = 0, n = 0;
         while (v.pacc >= DT && n < 6) {
-          const inp = TR.input.read(0, true);
+          const inp = v.phase === 'play' ? TR.input.read(0, true) : { l: false, r: false, j: false, dash: 0, pw: false }; // keys pressed before GO don't count (keeps host and screen in step)
           const seq = v.tickInput(inp); if (!first) first = seq;
           batch.push([inp.l ? 1 : 0, inp.r ? 1 : 0, inp.j ? 1 : 0, inp.dash || 0, inp.pw ? 1 : 0]);
           v.pacc -= DT; n++;

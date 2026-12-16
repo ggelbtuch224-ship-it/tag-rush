@@ -10,6 +10,7 @@
     frost: { sky: ['#7fa9d6', '#eaf4ff'], solid: 'snow', plat: 'ice', top: '#ffffff', top2: '#d7ebfa', body: '#7fb6dc', body2: '#5f97c4', mini: '#9cc9e8', minip: '#e6f7ff', weather: 'snow', sun: '#ffffff' },
     city: { sky: ['#070a24', '#35245e'], solid: 'building', plat: 'grate', top: '#717a99', top2: '#4c5370', body: '#262a40', body2: '#1d2033', mini: '#3a3f5c', minip: '#9aa3c4', night: true, moon: true },
     forge: { sky: ['#140705', '#5a1a0b'], solid: 'metal', plat: 'girder', top: '#8a9099', top2: '#5d636c', body: '#3a3e45', body2: '#2c2f35', mini: '#4a4e56', minip: '#ff8a3d', weather: 'embers', glow: '#ff5a1a', night: true },
+    cove: { sky: ['#2f9be8', '#ffe1ad'], solid: 'plank', plat: 'wood', top: '#c9935a', top2: '#9c6a3a', body: '#7a4f2c', body2: '#62401f', mini: '#7a4f2c', minip: '#e2b27a', sun: '#fff4c8' },
     jungle: { sky: ['#2f7d5d', '#cdebc4'], solid: 'stone', plat: 'log', top: '#5fb03c', top2: '#3d7f26', body: '#7b7a5e', body2: '#5f5e46', mini: '#6b6a50', minip: '#8bd15a', weather: 'leaves', sun: '#fffbe0' },
     desert: { sky: ['#ef9a4a', '#ffe8b4'], solid: 'sand', plat: 'slab', top: '#f6d58f', top2: '#e5bd6c', body: '#d6a259', body2: '#bf8a44', mini: '#c99a55', minip: '#f3d79c', weather: 'sand', sun: '#fff1c4' },
     space: { sky: ['#02030a', '#1a1142'], solid: 'hull', plat: 'energy', top: '#c2ccdc', top2: '#8e9bb2', body: '#525d77', body2: '#434c63', mini: '#5d6884', minip: '#4ff0ff', night: true, stars: true },
@@ -68,7 +69,7 @@
       // ---- decorations on top of surfaces
       for (let y = 1; y < H; y++) for (let x = 1; x < W - 1; x++) {
         const t = tile(x, y);
-        if ((t === 1 || t === 2) && tile(x, y - 1) === 0) this.drawDeco(g, th, x, y, t, rng, y >= 56);
+        if ((t === 1 || t === 2) && tile(x, y - 1) === 0) this.drawDeco(g, th, x, y, t, rng, y >= H - 4);
         if (t === 1 && tile(x, y + 1) === 0 && y < H - 1) this.drawUnder(g, th, x, y, rng);
       }
       return c;
@@ -97,6 +98,12 @@
         g.strokeStyle = 'rgba(255,255,255,0.08)'; g.strokeRect(px + 2.5, py + 2.5, T - 5, T - 5);
         g.fillStyle = 'rgba(0,0,0,0.45)'; for (const [a, b] of [[5, 5], [T - 5, 5], [5, T - 5], [T - 5, T - 5]]) { g.beginPath(); g.arc(px + a, py + b, 1.6, 0, 6.3); g.fill(); }
         if (st === 'hull' && rng() < 0.08) { g.fillStyle = rng() < 0.5 ? '#4ff0ff' : '#ff4fd8'; g.shadowColor = g.fillStyle; g.shadowBlur = 8; g.fillRect(px + 12, py + 14, 8, 4); g.shadowBlur = 0; }
+      } else if (st === 'plank') {
+        g.fillStyle = (y % 2) ? th.body : th.body2; g.fillRect(px, py, T, T);
+        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(px, py + 15, T, 2); g.fillRect(px, py + T - 2, T, 2);
+        g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(px, py + 1, T, 2); g.fillRect(px, py + 17, T, 2);
+        if ((x + y * 3) % 4 === 0) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px + 20, py, 2, 15); }
+        g.fillStyle = 'rgba(30,20,10,0.6)'; for (const [a, c] of [[4, 8], [27, 24]]) { g.beginPath(); g.arc(px + a, py + c, 1.4, 0, 6.3); g.fill(); }
       } else if (st === 'sand') {
         g.strokeStyle = 'rgba(120,70,20,0.35)'; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(px, py + 16); g.lineTo(px + T, py + 16); const off = (y % 2) * 16; g.moveTo(px + off + 0.5, py); g.lineTo(px + off + 0.5, py + 16); g.moveTo(px + ((off + 16) % 32) + 0.5, py + 16); g.lineTo(px + ((off + 16) % 32) + 0.5, py + T); g.stroke();
@@ -122,7 +129,11 @@
           g.fillStyle = (x % 6 < 3) ? '#ff3df2' : '#3df5ff'; g.shadowColor = g.fillStyle; g.shadowBlur = 10; g.fillRect(px, py + 6, T, 2); g.shadowBlur = 0;
         } else if (st === 'metal' || st === 'hull') {
           g.fillStyle = th.top; g.fillRect(px, py, T, 6); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(px, py, T, 1.5);
-          if (st === 'metal' && y < 56) { g.fillStyle = '#ffcf33'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(px + i * 8, py + 6); g.lineTo(px + i * 8 + 4, py + 6); g.lineTo(px + i * 8 + 1, py + 10); g.lineTo(px + i * 8 - 3, py + 10); g.fill(); } }
+          if (st === 'metal' && y < this.map.h - 4) { g.fillStyle = '#ffcf33'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(px + i * 8, py + 6); g.lineTo(px + i * 8 + 4, py + 6); g.lineTo(px + i * 8 + 1, py + 10); g.lineTo(px + i * 8 - 3, py + 10); g.fill(); } }
+        } else if (st === 'plank') {
+          g.fillStyle = th.top2; g.fillRect(px, py, T, 8); g.fillStyle = th.top; g.fillRect(px, py, T, 5);
+          g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(px, py, T, 1.5);
+          g.fillStyle = 'rgba(60,35,15,0.5)'; g.fillRect(px + 15, py, 1.5, 5);
         } else if (st === 'sand') {
           g.fillStyle = th.top; g.fillRect(px, py, T, 6); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(px, py, T, 2);
         }
@@ -289,6 +300,22 @@
           for (let i = 0; i < 6; i++) { const x = rng() * W; f.fillStyle = '#2a0f0a'; f.fillRect(x, 140 + rng() * 120, 24, 500); }
           skyline(n, 620, '#170806', '#ff7a2a', 0, 80, 220);
           break;
+        case 'cove': {
+          { const sg = f.createRadialGradient(1150, 200, 10, 1150, 200, 120); sg.addColorStop(0, '#fffbe6'); sg.addColorStop(0.4, 'rgba(255,240,190,0.9)'); sg.addColorStop(1, 'rgba(255,230,170,0)'); f.fillStyle = sg; f.fillRect(1000, 60, 300, 300); }
+          clouds(f, 7, 'rgba(255,255,255,0.85)', 60, 230);
+          for (const [x, s] of [[250, 90], [620, 60], [1380, 110]]) { f.fillStyle = '#4f9a6a'; f.beginPath(); f.ellipse(x, 470, s * 1.6, s * 0.55, 0, Math.PI, 0); f.fill(); }
+          { const sea = f.createLinearGradient(0, 460, 0, H); sea.addColorStop(0, '#1f8fd6'); sea.addColorStop(1, '#0b4f8a'); f.fillStyle = sea; f.fillRect(0, 468, W, H - 468); }
+          f.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 90; i++) f.fillRect(rng() * W, 480 + rng() * 220, 8 + rng() * 18, 2);
+          // palm trees on a near sand bar
+          n.fillStyle = '#e8c98a'; n.beginPath(); n.ellipse(800, 700, 900, 70, 0, Math.PI, 0); n.fill();
+          for (let i = 0; i < 9; i++) {
+            const x = 60 + i * 180 + rng() * 60, h = 110 + rng() * 70, lean = (rng() - 0.5) * 50;
+            n.strokeStyle = '#6b4a2a'; n.lineWidth = 9; n.beginPath(); n.moveTo(x, 690); n.quadraticCurveTo(x + lean * 0.3, 690 - h * 0.6, x + lean, 690 - h); n.stroke();
+            n.fillStyle = '#2f8a4a';
+            for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; n.beginPath(); n.ellipse(x + lean + Math.cos(a) * 26, 690 - h + Math.sin(a) * 10 + 6, 34, 9, a, 0, 6.3); n.fill(); }
+          }
+          break;
+        }
         case 'jungle':
           ridge(f, 480, 140, '#6fae8a', 6, 18); trees(f, 560, '#5a9a77', 30, 140);
           ridge(n, 600, 60, '#3f7f58', 8); trees(n, 650, '#356e4c', 24, 170);

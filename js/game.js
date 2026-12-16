@@ -161,8 +161,23 @@
       for (const p of this.players) {
         p.canAct = playing && p.alive && !p.frozen && p.stunT <= 0 && p.dizzyT <= 0 && !p.warp;
         let inp = { l: false, r: false, j: false, dash: 0 };
+        let list = null;
         if (p.kind === 'bot') { if (p.brain) inp = p.brain.think(this); }
+        else if (inputs && Array.isArray(inputs[p.id])) list = inputs[p.id]; // online player: replay their exact key presses
         else if (inputs && inputs[p.id]) inp = inputs[p.id];
+        if (list) {
+          if (!list.length) { this.updatePlayer(p, null); continue; } // lag hiccup: wait, don't guess
+          for (let i = 0; i < list.length; i++) {
+            let li = list[i];
+            if (!p.canAct) li = { l: false, r: false, j: false, dash: 0 };
+            if (this.noPowers) li.pw = false;
+            p.input = li;
+            if (li.pw && p.canAct && p.powerCd <= 0) this.usePower(p);
+            this.updatePlayer(p, li, i > 0);
+            p.canAct = playing && p.alive && !p.frozen && p.stunT <= 0 && p.dizzyT <= 0 && !p.warp;
+          }
+          continue;
+        }
         if (!p.canAct) inp = { l: false, r: false, j: false, dash: 0 };
         if (this.noPowers) inp.pw = false;
         else if (p.kind === 'bot' && p.canAct) inp.pw = this.botWantsPower(p);
@@ -179,8 +194,14 @@
         this.updateTraps();
       }
     }
-    updatePlayer(p, inp) {
+    // inp = null: the player waits this tick (online lag hiccup). moveOnly: an extra catch-up move, timers already ran.
+    updatePlayer(p, inp, moveOnly) {
       if (!p.alive) return;
+      if (!moveOnly && this.updatePlayerTimers(p)) return;
+      if (!inp || p.warp) return;
+      this.movePlayer(p, inp);
+    }
+    updatePlayerTimers(p) {
       // timers
       if (p.fx.ghost) { p.fx.ghost -= DT; if (p.fx.ghost <= 0) { delete p.fx.ghost; this.ejectFromWall(p); } }
       for (const k in p.fx) { if (TR.POWERUPS[k] && TR.POWERUPS[k].dur) { p.fx[k] -= DT; if (p.fx[k] <= 0) { delete p.fx[k]; if (k === 'tiny' || k === 'giant') this.resize(p, 'normal'); } } }
@@ -212,8 +233,11 @@
             this.emit({ t: 'portalOut', id: p.id, x: w.to.x, y: w.to.y, color: w.color });
           }
         } else if (w.phase === 'out' && w.t >= W.out) { p.warp = null; p.warpCd = 1.2; p.vy = -260; p.immuneT = Math.max(p.immuneT, 0.25); }
-        return;
+        return true; // warping: no walking this tick
       }
+      return false;
+    }
+    movePlayer(p, inp) {
       if (p.frozen) {
         p.vx = 0; inp = { l: false, r: false, j: false, dash: 0 };
         p.frozenT = (p.frozenT || 0) + DT;
@@ -511,13 +535,13 @@
       this.portalT -= DT;
       if (this.portalT <= 0 && this.portals.filter((p) => p.open).length < 2) {
         this.portalT = 7 + this.rng() * 6;
-        const a = this.randomSpot(480); // never open a portal right next to someone
+        const a = this.randomSpot(360); // never open a portal right next to someone
         let b = null;
-        for (let k = 0; k < 10 && a; k++) { const c = this.randomSpot(480); if (c && Math.hypot(c.x - a.x, c.y - a.y) > 1100) { b = c; break; } }
+        for (let k = 0; k < 10 && a; k++) { const c = this.randomSpot(360); if (c && Math.hypot(c.x - a.x, c.y - a.y) > 850) { b = c; break; } }
         if (a && b) {
           const hues = [190, 285, 130, 35, 330];
           this.portals.push({ id: this.nextId++, a: { x: a.x, y: a.y - 30 }, b: { x: b.x, y: b.y - 30 }, t: 0, life: 14, open: true, hue: hues[this.nextId % hues.length], closeT: 0 });
-        }
+        } else this.portalT = 1.5; // no good spot right now: try again soon
       }
       for (let i = this.portals.length - 1; i >= 0; i--) {
         const pr = this.portals[i]; pr.t += DT;

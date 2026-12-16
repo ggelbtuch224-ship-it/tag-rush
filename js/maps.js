@@ -1,10 +1,11 @@
 // ===== Tag Rush — the 7 arenas =====
-// Every map is 112 x 60 tiles (3584 x 1920 px). Each map is drawn on the left half
+// Every map is 80 x 44 tiles (2560 x 1408 px): small enough that you're never far from the action.
+// Each map is drawn on the left half
 // and mirrored, so both sides are fair. Surfaces sit on rows 4 apart, so every
 // ledge can be reached with a normal jump; jump pads launch about 14 tiles.
 (function () {
   const TR = window.TR;
-  const W = 112, H = 60, FLOOR = 56;
+  const W = 80, H = 44, FLOOR = 40;
 
   function makeBuilder() {
     const t = new Uint8Array(W * H);
@@ -57,98 +58,107 @@
     {
       id: 'meadow', name: 'Sunny Meadows', theme: 'meadow', desc: 'Rolling hills and floating islands.',
       build(b) {
-        b.solid(5, 54, 14, 2); b.solid(8, 52, 8, 2);
-        b.pad(40, 56);
-        b.plat(25, 52, 7); b.plat(41, 52, 6);
-        b.solid(1, 48, 6, 2); b.plat(14, 48, 7); b.plat(32, 48, 5); b.plat(48, 48, 16);
-        b.plat(7, 44, 6); b.solid(20, 44, 8, 2); b.plat(37, 44, 7);
-        b.plat(12, 40, 6); b.plat(28, 40, 6); b.solid(44, 40, 7, 2);
-        b.solid(1, 36, 7, 2); b.plat(18, 36, 6); b.plat(34, 36, 6); b.plat(50, 36, 12);
-        b.plat(9, 32, 6); b.solid(23, 32, 8, 2); b.plat(42, 32, 6);
-        b.plat(2, 28, 6); b.plat(15, 28, 6); b.plat(33, 28, 7); b.plat(48, 28, 16);
-        b.solid(7, 24, 7, 2); b.plat(22, 24, 6); b.plat(40, 24, 6);
-        b.plat(14, 20, 6); b.plat(30, 20, 7); b.solid(49, 20, 14, 2);
-        b.plat(3, 16, 7); b.plat(22, 16, 6); b.plat(40, 16, 7);
-        b.plat(11, 12, 8); b.plat(30, 12, 8); b.plat(47, 12, 18);
-        b.pad(3, 48); // ledge pad
+        b.solid(3, 38, 10, 2); b.solid(5, 36, 6, 2); // grassy hill
+        b.pad(24, FLOOR);
+        b.plat(16, 36, 6); b.plat(31, 36, 9);
+        b.solid(1, 32, 4, 2); b.plat(9, 32, 6); b.plat(23, 32, 6);
+        b.plat(3, 28, 6); b.solid(15, 28, 6, 2); b.plat(30, 28, 10);
+        b.plat(10, 24, 6); b.plat(23, 24, 6);
+        b.solid(1, 20, 5, 2); b.plat(15, 20, 6); b.plat(30, 20, 10);
+        b.plat(8, 16, 6); b.solid(22, 16, 6, 2);
+        b.plat(2, 12, 6); b.plat(14, 12, 6); b.plat(30, 12, 10);
+        b.pad(2, 32);
       },
     },
     {
       id: 'frost', name: 'Frost Peak', theme: 'frost', desc: 'A snowy mountain with an ice cave. No sliding!',
       build(b) {
-        b.pyramid(36, 75, FLOOR, 3, 2, 7);
-        b.clear(39, 50, 34, 3); // ice cave through the mountain
-        b.pad(30, 56); b.pad(1, 56);
-        b.lattice([52, 48, 44, 40, 36, 32, 28, 24, 20, 16, 12],
-          [[3, 8], [14, 20], [27, 32], [39, 45], [50, 61]],
-          [[9, 13], [21, 26], [33, 38], [46, 49]],
-          (row, i, j) => j === 1 && i % 4 === 2);
+        b.pyramid(26, 53, FLOOR, 3, 2, 5); // the mountain, peak in the middle
+        b.clear(28, 38, 24, 2); // ice cave straight through it
+        b.pad(21, FLOOR); b.pad(1, FLOOR);
+        b.plat(5, 36, 6); b.plat(16, 34, 5);
+        b.plat(10, 32, 5); b.plat(1, 30, 4);
+        b.plat(5, 26, 6); b.solid(16, 28, 6, 2); b.plat(26, 26, 7);
+        b.plat(11, 22, 5); b.plat(22, 22, 5); b.plat(33, 24, 7);
+        b.plat(2, 18, 6); b.solid(16, 18, 5, 2); b.plat(28, 18, 6);
+        b.plat(9, 14, 6); b.plat(22, 14, 6); b.plat(33, 14, 7);
+        b.plat(15, 10, 6); b.plat(3, 10, 5);
       },
     },
     {
       id: 'city', name: 'Neon City', theme: 'city', desc: 'Leap across glowing rooftops at night.',
       build(b) {
-        b.tower(4, 8, 44); b.tower(19, 7, 36); b.tower(33, 6, 44); b.tower(46, 20, 32);
-        b.plat(1, 52, 2); b.plat(2, 48, 2); // left wall ladder
+        b.tower(4, 6, 32); b.tower(15, 5, 26); b.tower(26, 5, 32); b.tower(36, 4, 24);
+        b.plat(1, 36, 2); // wall ladder
         // zig-zag fire escapes in the alleys
-        [52, 44].forEach((r) => { b.plat(12, r, 4); b.plat(26, r, 4); b.plat(39, r, 4); });
-        [48, 40].forEach((r) => { b.plat(15, r, 4); b.plat(29, r, 4); b.plat(42, r, 4); });
-        b.plat(26, 36, 4); b.plat(29, 32, 3); b.plat(39, 36, 4);
-        b.plat(5, 40, 6); b.plat(1, 36, 5);
-        b.pad(29, 56);
-        b.lattice([32, 28, 24, 20, 16, 12],
-          [[2, 8], [14, 20], [27, 33], [40, 45], [51, 60]],
-          [[9, 13], [21, 26], [34, 39], [46, 50]],
-          (row, i, j) => (j === 0 || j === 2) && i === 2);
+        b.plat(10, 36, 3); b.plat(12, 32, 3); b.plat(10, 28, 3);
+        b.plat(21, 36, 3); b.plat(23, 32, 3); b.plat(21, 28, 3);
+        b.plat(31, 36, 3); b.plat(33, 32, 3); b.plat(31, 28, 3);
+        b.pad(22, FLOOR);
+        b.plat(3, 24, 7); b.plat(22, 22, 6);
+        b.plat(9, 20, 6); b.plat(31, 18, 9);
+        b.plat(2, 16, 6); b.plat(17, 16, 6);
+        b.plat(9, 12, 7); b.plat(24, 12, 6);
       },
     },
     {
-      id: 'forge', name: 'Lava Forge', theme: 'forge', desc: 'Steel girders over a glowing factory.',
+      id: 'cove', name: 'Pirate Cove', theme: 'cove', desc: 'A pirate ship in a sunny bay. Climb the mast to the crow\'s nest!',
       build(b) {
-        b.solid(8, 52, 6, 4); b.solid(30, 52, 8, 4); b.solid(50, 48, 12, 8);
-        b.pad(21, 56); b.pad(44, 56);
-        b.lattice([52, 48, 44, 40, 36, 32, 28, 24, 20, 16, 12],
-          [[1, 6], [15, 21], [26, 33], [41, 46], [50, 61]],
-          [[7, 13], [22, 25], [34, 40], [47, 49]],
-          (row, i, j) => (i % 3 === 1 && j === 2) || (i === 6 && j === 4));
+        // the ship: deck on row 32, hull narrowing down, a tunnel under the keel
+        b.solid(24, 32, 16, 2); b.solid(27, 34, 13, 2); b.solid(30, 36, 10, 2);
+        b.solid(39, 13, 1, 19); // the mast
+        b.plat(34, 13, 5); // crow's nest (cross over the mast up here)
+        b.plat(30, 27, 8); b.plat(33, 21, 5); // sails / yards to climb
+        b.solid(24, 30, 2, 2); // the ship's railing at the back
+        // the shore: a rocky cliff with docks
+        b.solid(1, 30, 5, 10); b.solid(6, 36, 3, 4);
+        b.plat(10, 36, 5); b.plat(18, 36, 5); b.plat(13, 32, 5);
+        b.plat(7, 26, 5); b.plat(17, 27, 5);
+        b.plat(1, 22, 5); b.plat(12, 22, 6); b.plat(24, 23, 5);
+        b.plat(6, 17, 6); b.plat(18, 17, 6); b.plat(28, 16, 4);
+        b.plat(1, 12, 5); b.plat(12, 12, 6); b.plat(23, 11, 6);
+        b.pad(15, FLOOR); b.pad(2, 30);
       },
     },
     {
       id: 'jungle', name: 'Jungle Temple', theme: 'jungle', desc: 'Ancient temple steps and giant trees.',
       build(b) {
-        b.pyramid(40, 71, FLOOR, 3, 4, 5); // temple, steps 4 tall
-        b.clear(43, 49, 26, 3); // inner chamber
-        b.pad(41, 52);
-        b.tower(10, 2, 28); b.tower(26, 2, 32); // tree trunks
-        b.pad(1, 56);
-        b.lattice([52, 48, 44, 40, 36, 32, 28, 24, 20, 16, 12],
-          [[2, 7], [16, 23], [30, 36], [50, 61]],
-          [[3, 8], [13, 16], [28, 33], [37, 45]],
-          (row, i, j) => i === 8 && j === 0);
+        b.pyramid(28, 51, FLOOR, 3, 4, 4); // temple, steps 4 tall
+        b.clear(28, 37, 24, 2); // secret passage through the temple
+        b.tower(9, 2, 20); b.tower(20, 2, 26); // tree trunks
+        b.pad(1, FLOOR); b.pad(24, FLOOR);
+        b.plat(3, 36, 5); b.plat(12, 36, 6); b.plat(15, 32, 4);
+        b.plat(4, 32, 4); b.plat(22, 30, 5);
+        b.plat(2, 28, 6); b.plat(12, 28, 7);
+        b.plat(5, 24, 4); b.plat(14, 22, 5); b.plat(23, 22, 5); b.plat(32, 20, 8);
+        b.plat(2, 18, 6); b.plat(11, 16, 8);
+        b.plat(25, 16, 6); b.plat(5, 12, 7); b.plat(18, 11, 6); b.plat(31, 13, 9);
       },
     },
     {
       id: 'desert', name: 'Desert Ruins', theme: 'desert', desc: 'A giant pyramid, pillars and an old bridge.',
       build(b) {
-        b.pyramid(6, 35, FLOOR, 2, 4, 7); // the great pyramid
-        b.tower(44, 2, 36); b.plat(46, 36, 7); // pillars + broken bridge
-        b.pad(52, 56); b.pad(1, 56);
-        b.lattice([52, 48, 44, 40, 36, 32, 28, 24, 20, 16, 12],
-          [[1, 4], [37, 42], [50, 61], [13, 19], [26, 31]],
-          [[38, 42], [47, 50], [7, 12], [20, 25], [1, 4]],
-          (row, i, j) => i === 8 && (j === 3 || j === 0));
+        b.pyramid(3, 22, FLOOR, 2, 4, 5); // the great pyramid
+        b.tower(29, 2, 28); b.clear(29, 37, 2, 3); b.plat(31, 28, 9); // pillars (with an arch to run under) + broken bridge
+        b.pad(34, FLOOR);
+        b.plat(25, 36, 3); b.plat(24, 32, 4);
+        b.plat(33, 24, 7); b.plat(17, 20, 6);
+        b.plat(26, 18, 6); b.plat(4, 16, 6);
+        b.plat(13, 14, 6); b.plat(31, 14, 9);
+        b.plat(21, 11, 6); b.plat(2, 11, 6);
+        b.pad(12, 20);
       },
     },
     {
       id: 'space', name: 'Sky Station', theme: 'space', desc: 'A space station floating above the clouds.',
       build(b) {
-        b.solid(1, 52, 9, 4); b.solid(20, 52, 5, 4); b.solid(36, 52, 6, 4);
-        b.pad(14, 56); b.pad(30, 56); b.pad(47, 56);
-        b.lattice([48, 44, 40, 36, 32, 28, 24, 20, 16, 12],
-          [[3, 9], [16, 22], [30, 35], [43, 48], [52, 59]],
-          [[10, 15], [23, 29], [36, 42], [49, 51]],
-          (row, i, j) => (i % 4 === 1 && j === 1) || (i === 4 && j === 4));
-        b.plat(50, 52, 12);
+        b.solid(1, 36, 6, 4); b.solid(14, 36, 4, 4); b.solid(26, 36, 4, 4);
+        b.pad(9, FLOOR); b.pad(20, FLOOR); b.pad(33, FLOOR);
+        b.plat(34, 36, 6);
+        b.lattice([32, 28, 24, 20, 16, 12],
+          [[2, 7], [12, 17], [23, 28], [34, 39]],
+          [[8, 11], [18, 22], [29, 33]],
+          (row, i, j) => (i % 3 === 1 && j === 1));
       },
     },
   ];

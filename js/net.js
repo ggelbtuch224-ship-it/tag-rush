@@ -81,17 +81,19 @@
     broadcast(msg) { for (const id in this.conns) { try { if (this.conns[id].open) this.conns[id].send(msg); } catch (e) {} } }
     broadcastLobby() { this.broadcast({ t: 'lobby', members: this.members, settings: this.settings }); }
     setSettings(s) { this.settings = s; this.broadcastLobby(); }
-    takeInput(id) {
+    // The key presses to play for this player this tick, in order, each exactly once.
+    // Normally 1. Empty during a lag hiccup (the player waits instead of the host guessing,
+    // which used to make the joiner snap / teleport). 2 while catching up after a hiccup.
+    takeInputs(id) {
       const q = this.inq[id];
-      if (q && q.length) {
-        // if inputs piled up (a lag spike), catch up but keep any dash / power / jump presses
-        while (q.length > 6) { const d = q.shift(); q[0].dash = q[0].dash || d.dash; q[0].pw = q[0].pw || d.pw; q[0].j = q[0].j || d.j; }
-        const n = q.shift(); this.acks[id] = n.s;
-        this.inputs[id] = { l: n.l, r: n.r, j: n.j, dash: 0, pw: 0 }; // held keys repeat if the next input is late
-        return { l: n.l, r: n.r, j: n.j, dash: n.dash, pw: n.pw };
-      }
-      return this.takeHeld(id);
+      if (!q || !q.length) return this.acks[id] === undefined && this.inputs[id] ? [this.takeHeld(id)] : [];
+      // a huge pile-up (over 1.5s behind): skip ahead, keeping any dash / power / jump presses
+      while (q.length > 90) { const d = q.shift(); q[0].dash = q[0].dash || d.dash; q[0].pw = q[0].pw || d.pw; q[0].j = q[0].j || d.j; }
+      const n = q.length > 3 ? 2 : 1, out = [];
+      for (let i = 0; i < n && q.length; i++) { const k = q.shift(); this.acks[id] = k.s; out.push({ l: k.l, r: k.r, j: k.j, dash: k.dash, pw: k.pw }); }
+      return out;
     }
+    takeInput(id) { const a = this.takeInputs(id); return a.length ? a[a.length - 1] : null; }
     takeHeld(id) { const i = this.inputs[id]; if (!i) return null; const out = Object.assign({}, i); if (i.dash) i.dash = 0; if (i.pw) i.pw = 0; return out; }
 
     // ---------------- client ----------------
@@ -175,10 +177,12 @@
       const r = latest && latest.pl.find((x) => x[0] === this.myId);
       if (this.pred && this.canPredict(r, latest.ph)) {
         const b = this.pred;
-        this.hist.push({ seq, inp, st: { coyote: b.coyote, buffer: b.buffer, jHeld: b.jHeld, jumping: b.jumping, airJumps: b.airJumps, dashDir: b.dashDir, facing: b.facing, padLaunch: b.padLaunch } });
+        const h = { seq, inp, st: { coyote: b.coyote, buffer: b.buffer, jHeld: b.jHeld, jumping: b.jumping, airJumps: b.airJumps, dashDir: b.dashDir, dashT: b.dashT, dashCd: b.dashCd, facing: b.facing, padLaunch: b.padLaunch, groundType: b.groundType } };
+        this.hist.push(h);
         if (this.hist.length > 120) this.hist.shift();
         const pm = this.predMods(r); b.phase = !!pm.fx.ghost;
         TR.stepActor(this.world, b, inp, TR.DT, pm.m);
+        h.px = b.x; h.py = b.y; // where I predicted I'd be after this key press
       } else this.hist.length = 0;
       return seq;
     }
@@ -187,11 +191,16 @@
       if (!this.canPredict(r, s.ph)) { this.pred = null; this.hist.length = 0; return; }
       const ack = s.ak ? s.ak[this.myId] : undefined;
       if (ack === undefined) { this.pred = null; return; } // host isn't sending acks: no prediction
+      // the host agrees with where I predicted I'd be: keep my prediction untouched (no rounding errors creep in)
+      const done = this.hist.find((h) => h.seq === ack);
+      const agree = this.pred && done && done.px !== undefined && Math.abs(done.px - r[1]) < 1 && Math.abs(done.py - r[2]) < 1;
       while (this.hist.length && this.hist[0].seq <= ack) this.hist.shift();
+      if (agree) return;
       const old = this.pred ? { x: this.pred.x, y: this.pred.y } : null;
       const b = this.pred && this.pred.w === r[5] && this.pred.h === r[6] ? this.pred : (this.pred = TR.newBody(r[1], r[2], r[5], r[6]));
       if (this.hist.length) Object.assign(b, this.hist[0].st);
-      b.x = r[1]; b.y = r[2]; b.vx = r[3]; b.vy = r[4]; b.facing = r[7]; b.onGround = !!(r[8] & 8); b.dashT = r[11]; b.dashCd = r[12];
+      b.x = r[1]; b.y = r[2]; b.vx = r[3]; b.vy = r[4]; b.facing = r[7]; b.onGround = !!(r[8] & 8);
+      if (!this.hist.length) { b.dashT = r[11]; b.dashCd = r[12]; } // otherwise exact values came from my own history
       if (b.onGround) b.coyote = Math.max(b.coyote, TR.PHYS.COYOTE);
       const pm = this.predMods(r); b.phase = !!pm.fx.ghost;
       for (const h of this.hist) TR.stepActor(this.world, b, h.inp, TR.DT, pm.m);
