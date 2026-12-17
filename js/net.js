@@ -115,7 +115,7 @@
             if (!msg || typeof msg !== 'object') return;
             if (msg.t === 'welcome') { clearTimeout(timer); settled = true; this.peer = peer; this.hostConn = conn; this.myId = msg.id; this.code = code; resolve(code); }
             else if (msg.t === 'full') fail('That party is full');
-            else if (msg.t === 'oldver') fail('You and the host have different versions of the game. BOTH of you: refresh the page (Ctrl + F5), then try again.');
+            else if (msg.t === 'oldver') fail('You and the host have different versions of the game. BOTH of you: refresh the page (Mac: Cmd + Shift + R, Windows: Ctrl + F5), then try again.');
             else if (msg.t === 'busy') fail('That party is in a match — try again when it ends');
             else if (msg.t === 'lobby') { this.members = msg.members; this.settings = msg.settings; this.emit('lobby', msg); }
             else this.emit(msg.t, msg);
@@ -193,6 +193,8 @@
         // my power: fire it here too (same moment as the host), so I don't snap when the host does it
         const pow = r[14], ready = !this.cfg.noPowers && !(r[15] > 0) && !(this.lastFire && seq - this.lastFire < 45) && !this.hist.some((x) => x.fire);
         if (ready && TR.PRED_POWERS[pow] && (inp.pw || (pow === 'double' && TR.airJumpPress(b, inp)))) { h.fire = pow; this.lastFire = seq; }
+        // the host fires these powers exactly when my screen did (never on its own), so we can't disagree
+        if (TR.PRED_POWERS[pow]) inp.pw = h.fire ? 1 : 0;
         if (h.fire) TR.PRED_POWERS[h.fire](b, pm.fx);
         TR.stepActor(this.world, b, inp, TR.DT, pm.m);
         h.px = b.x; h.py = b.y; // where I predicted I'd be after this key press
@@ -219,12 +221,15 @@
       for (const h of this.hist) { if (h.fire) TR.PRED_POWERS[h.fire](b, pm.fx); TR.stepActor(this.world, b, h.inp, TR.DT, pm.m); }
       if (old) {
         const ex = old.x - b.x, ey = old.y - b.y;
-        if (Math.abs(ex) + Math.abs(ey) > 160) { this.errX = 0; this.errY = 0; } // a real jump (teleport, blink): snap
+        if (Math.abs(ex) + Math.abs(ey) > 700) { this.errX = 0; this.errY = 0; } // a real teleport (blink, portal): snap
+        // anything smaller (a box launched me, a tag knocked me back): glide there quickly instead of blinking
         else { this.errX += ex; this.errY += ey; } // small difference: glide into place
       }
     }
     isChaser(p) { return this.mode === 'freeze' ? p.team === 'red' : p.it; }
     push(s) {
+      if (this.lastTk !== undefined && s.tk !== undefined && s.tk <= this.lastTk) return; // an older update arriving late: ignore it
+      this.lastTk = s.tk;
       s.rt = performance.now();
       // doors: copy the host's state, and open/close them in my own world before re-predicting
       if (s.dr) s.dr.forEach((r, i) => {
@@ -261,11 +266,20 @@
         p.warp = r[10] ? { phase: r[10].split(':')[0], t: parseFloat(r[10].split(':')[1]), color: +r[10].split(':')[2] } : null;
         p.dashT = r[11]; p.dashCd = r[12]; p.squash = r[13]; p.power = r[14]; p.powerCd = r[15] || 0;
         p.name = m.name; p.skin = m.skin; p.hat = m.hat; p.trail = m.trail; p.team = m.team || null;
-        if (r[0] === this.myId && this.pred) {
+        if (r[0] === this.myId) {
+          const usePred = !!this.pred;
+          const rx = usePred ? this.pred.x : p.x, ry = usePred ? this.pred.y : p.y;
+          // switching between "my prediction" and "the host's copy" (e.g. stunned after a tag): glide, don't hop
+          if (this.lastMode !== undefined && usePred !== this.lastMode && this.lastShown && !p.warp) {
+            const ex = this.lastShown.x - rx, ey = this.lastShown.y - ry;
+            if (Math.abs(ex) + Math.abs(ey) < 400) { this.errX = ex; this.errY = ey; } else { this.errX = 0; this.errY = 0; }
+          }
+          this.lastMode = usePred;
+          if (p.warp) { this.errX = 0; this.errY = 0; }
           // show my own player where I predicted (instant controls), easing out small corrections
-          const b = this.pred;
-          p.x = b.x + this.errX; p.y = b.y + this.errY; p.prevX = p.x; p.prevY = p.y;
-          p.vx = b.vx; p.vy = b.vy; p.facing = b.facing; p.onGround = b.onGround; p.dashT = b.dashT;
+          p.x = rx + this.errX; p.y = ry + this.errY; p.prevX = p.x; p.prevY = p.y;
+          if (usePred) { const b = this.pred; p.vx = b.vx; p.vy = b.vy; p.facing = b.facing; p.onGround = b.onGround; p.dashT = b.dashT; }
+          this.lastShown = { x: p.x, y: p.y };
         }
         return p;
       });

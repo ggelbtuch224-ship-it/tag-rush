@@ -86,7 +86,7 @@
     for (const m of TR.MAPS.concat([{ id: 'random', name: 'Random', random: true }])) {
       const b = document.createElement('button'); b.className = 'map-card' + (s.map === m.id ? ' on' : '') + (m.random ? ' random' : '');
       b.appendChild(thumbCanvas(m.random ? TR.MAPS[0] : m));
-      const sp = document.createElement('span'); sp.textContent = m.name; b.appendChild(sp);
+      const sp = document.createElement('span'); sp.textContent = m.small ? '⚔️ ' + m.name + ' (small)' : m.name; b.appendChild(sp);
       b.title = m.desc || 'A surprise map';
       b.onclick = () => { s.map = m.id; UI.renderSetup(); TR.sfx.play('click'); };
       maps.appendChild(b);
@@ -367,7 +367,7 @@
       const ms = $('#lobby-mode'); ms.innerHTML = '';
       for (const k in TR.MODES) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = MODE_ICONS[k] + ' ' + TR.MODES[k].name; ms.appendChild(b); }
       const mp = $('#lobby-map'); mp.innerHTML = '';
-      for (const m of TR.MAPS.concat([{ id: 'random', name: '🎲 Random' }])) { const b = document.createElement('button'); b.dataset.v = m.id; b.textContent = m.name; mp.appendChild(b); }
+      for (const m of TR.MAPS.concat([{ id: 'random', name: '🎲 Random' }])) { const b = document.createElement('button'); b.dataset.v = m.id; b.textContent = m.small ? '⚔️ ' + m.name : m.name; mp.appendChild(b); }
       const upd = () => { TR.store.set('lobby', L); party.setSettings(L); UI.renderLobby(); };
       segBind('#lobby-mode', L.mode, (v) => { L.mode = v; upd(); });
       segBind('#lobby-map', L.map, (v) => { L.map = v; upd(); });

@@ -1,13 +1,14 @@
-// ===== Tag Rush — the 7 arenas =====
-// Every map is 80 x 44 tiles (2560 x 1408 px): small enough that you're never far from the action.
+// ===== Tag Rush — the arenas =====
+// The 7 big maps are 80 x 44 tiles (2560 x 1408 px). The 4 small maps are 48 x 28 tiles: made for 1v1 and 2v2.
 // Each map is drawn on the left half
 // and mirrored, so both sides are fair. Surfaces sit on rows 4 apart, so every
 // ledge can be reached with a normal jump; jump pads launch about 14 tiles.
 (function () {
   const TR = window.TR;
-  const W = 80, H = 44, FLOOR = 40;
+  const FLOOR = 40; // big maps; small maps use b.FLOOR
 
-  function makeBuilder() {
+  function makeBuilder(W = 80, H = 44) {
+    const FLOOR = H - 4;
     const t = new Uint8Array(W * H);
     const b = {
       W, H, FLOOR, t,
@@ -49,6 +50,7 @@
   }
 
   function finish(def, b) {
+    const W = b.W, H = b.H, FLOOR = b.FLOOR;
     // landings closer together: grow every ledge 1 tile each way, but only where there's still a
     // wide gap left to fall through (so no floor gets sealed off) and no wall right next to it
     const g = (x, y) => b.get(x >= W / 2 ? W - 1 - x : x, y); // the right half is mirrored later
@@ -67,7 +69,7 @@
     if (!def.noGrow) for (const [x, y] of grow) b.set(x, y, 2);
     // mirror left half onto right half
     for (let y = 0; y < H; y++) for (let x = 0; x < W / 2; x++) b.t[y * W + (W - 1 - x)] = b.t[y * W + x];
-    return { id: def.id, name: def.name, theme: def.theme, desc: def.desc, w: W, h: H, tiles: b.t, doors: def.doors || null };
+    return { id: def.id, name: def.name, theme: def.theme, desc: def.desc, w: W, h: H, tiles: b.t, doors: def.doors || null, small: !!def.small };
   }
 
   const DEFS = [
@@ -189,8 +191,65 @@
           (row, i, j) => (i % 3 === 1 && j === 1));
       },
     },
+    // ---------------- small maps (48 x 28) for 1v1 and 2v2 ----------------
+    {
+      id: 'fort', name: 'Snow Fort', theme: 'frost', small: true, desc: 'Small: two snow forts and a hill. Made for 1v1 and 2v2.',
+      build(b) {
+        const F = b.FLOOR;
+        b.solid(1, 20, 5, 4); b.plat(6, 20, 2); // left fort
+        b.pyramid(19, 28, F, 2, 2, 3); // snowy hill in the middle
+        b.clear(19, 22, 10, 2); // a tunnel through the hill
+        b.pad(10, F);
+        b.plat(11, 20, 5);
+        b.plat(3, 16, 6); b.plat(15, 16, 5);
+        b.plat(9, 12, 6); b.plat(20, 12, 8);
+        b.plat(2, 8, 5); b.plat(14, 8, 5);
+        b.plat(21, 5, 6);
+      },
+    },
+    {
+      id: 'rooftop', name: 'Rooftop Duel', theme: 'city', small: true, desc: 'Small: two rooftops and a neon sign to fight over.',
+      build(b) {
+        const F = b.FLOOR;
+        b.tower(1, 7, 16); // a building against the wall
+        b.plat(8, 20, 3); // a fire escape up its side
+        b.solid(20, 20, 8, 1); // a billboard frame to hide under
+        b.pad(15, F);
+        b.plat(13, 16, 5);
+        b.plat(4, 12, 5); b.plat(19, 12, 10); // the neon sign in the middle
+        b.plat(11, 8, 6);
+        b.plat(2, 6, 5); b.plat(20, 5, 8);
+      },
+    },
+    {
+      id: 'garden', name: 'Bouncy Garden', theme: 'meadow', small: true, desc: 'Small: hedges, jump pads and floating flower beds.',
+      build(b) {
+        const F = b.FLOOR;
+        b.solid(5, 22, 6, 2); // a hedge
+        b.pad(1, F); b.pad(13, F); // jump pads
+        b.plat(16, 20, 5);
+        b.plat(6, 18, 6);
+        b.plat(13, 15, 5); b.plat(21, 15, 6);
+        b.plat(2, 13, 6);
+        b.plat(9, 10, 6); b.solid(19, 10, 3, 1);
+        b.plat(2, 6, 5); b.plat(15, 6, 6);
+      },
+    },
+    {
+      id: 'docks', name: 'Duel Docks', theme: 'cove', small: true, desc: 'Small: a little harbour with a rowing boat in the middle.',
+      build(b) {
+        const F = b.FLOOR;
+        b.solid(1, 18, 4, 6); b.plat(5, 20, 3); // a rocky cliff with a step
+        b.solid(19, 22, 10, 2); b.solid(18, 21, 2, 1); // the rowing boat (and its bow)
+        b.pad(11, F);
+        b.plat(9, 18, 6);
+        b.plat(2, 14, 6); b.plat(15, 15, 6);
+        b.plat(9, 10, 6); b.plat(21, 11, 6);
+        b.plat(1, 7, 5); b.plat(15, 6, 6);
+      },
+    },
   ];
 
-  TR.MAPS = DEFS.map((d) => { const b = makeBuilder(); d.build(b); return finish(d, b); });
+  TR.MAPS = DEFS.map((d) => { const b = d.small ? makeBuilder(48, 28) : makeBuilder(); d.build(b); return finish(d, b); });
   TR.mapById = (id) => TR.MAPS.find((m) => m.id === id) || TR.MAPS[0];
 })();

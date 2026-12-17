@@ -174,9 +174,9 @@
             let li = list[i];
             if (!p.canAct) li = { l: false, r: false, j: false, dash: 0 };
             if (this.noPowers) li.pw = false;
-            else if (p.power === 'double' && p.canAct && p.powerCd <= 0 && TR.airJumpPress(p, li)) li.pw = 1; // W again in the air = double jump
+            // (W-twice double jump is decided on the joiner's own screen and arrives here as pw, so both sides always agree)
             p.input = li;
-            if (li.pw && p.canAct && p.powerCd <= 0) this.usePower(p);
+            if (li.pw && p.canAct && p.powerCd <= 0.12) this.usePower(p); // the joiner saw it ready: a rounding hair early is fine
             this.updatePlayer(p, li, i > 0);
             p.canAct = playing && p.alive && !p.frozen && p.stunT <= 0 && p.dizzyT <= 0 && !p.warp;
           }
@@ -543,7 +543,7 @@
         this.portalT = 7 + this.rng() * 6;
         const a = this.randomSpot(360); // never open a portal right next to someone
         let b = null;
-        for (let k = 0; k < 10 && a; k++) { const c = this.randomSpot(360); if (c && Math.hypot(c.x - a.x, c.y - a.y) > 850) { b = c; break; } }
+        for (let k = 0; k < 10 && a; k++) { const c = this.randomSpot(360); if (c && Math.hypot(c.x - a.x, c.y - a.y) > Math.min(850, this.map.w * T * 0.42)) { b = c; break; } }
         if (a && b) {
           const hues = [190, 285, 130, 35, 330];
           this.portals.push({ id: this.nextId++, a: { x: a.x, y: a.y - 30 }, b: { x: b.x, y: b.y - 30 }, t: 0, life: 14, open: true, hue: hues[this.nextId % hues.length], closeT: 0 });

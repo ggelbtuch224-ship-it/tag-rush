@@ -11,7 +11,12 @@
     const p = TR.account.profile;
     return { name: p.username, skin: p.skin, hat: p.hat, trail: p.trail, level: TR.account.level(), power: TR.ABILITIES[p.power] ? p.power : 'double' };
   }
-  function pickMap(id) { return id === 'random' || !id ? TR.MAPS[Math.floor(Math.random() * TR.MAPS.length)].id : id; }
+  // Random: with 4 players or fewer (1v1, 2v2) pick one of the small maps, otherwise a big one
+  function pickMap(id, n) {
+    if (id && id !== 'random') return id;
+    const pool = TR.MAPS.filter((m) => !!m.small === ((n || 99) <= 4));
+    return (pool.length ? pool : TR.MAPS)[Math.floor(Math.random() * (pool.length || TR.MAPS.length))].id;
+  }
   function botRoster(n, diff, used) {
     const names = TR.rng(Date.now()).shuffle(TR.BOT_NAMES.slice()).filter((x) => !used.includes(x));
     const skins = TR.SKINS.filter((s) => s.price <= 900).map((s) => s.id);
@@ -35,7 +40,7 @@
     if (s.locals >= 3) roster.push({ id: 'L2', name: s.p3.name || 'Player 3', kind: 'local', slot: 2, skin: s.p3.skin, hat: 'none', trail: 'dust', power: s.p3.power });
     const nb = needBots(s.mode, roster.length, s.bots);
     roster.push(...botRoster(nb, s.diff, roster.map((r) => r.name)));
-    const cfg = { mapId: pickMap(s.map), mode: s.mode, time: s.time, noPowers: s.powers === 'off', noBoxes: s.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
+    const cfg = { mapId: pickMap(s.map, roster.length), mode: s.mode, time: s.time, noPowers: s.powers === 'off', noBoxes: s.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
     begin({ kind: 'local', cfg, game: new TR.Game(cfg), locals: roster.filter((r) => r.kind === 'local'), again: () => app.startLocal(s) });
   };
 
@@ -131,7 +136,7 @@
     const roster = party.members.map((m) => ({ id: m.id, name: m.name, kind: m.id === 'h' ? 'local' : 'remote', slot: 0, skin: m.skin, hat: m.hat, trail: m.trail, power: m.power }));
     const nb = needBots(L.mode, roster.length, L.bots);
     roster.push(...botRoster(nb, L.diff, roster.map((r) => r.name)));
-    const cfg = { mapId: pickMap(L.map), mode: L.mode, time: L.time, noPowers: L.powers === 'off', noBoxes: L.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
+    const cfg = { mapId: pickMap(L.map, roster.length), mode: L.mode, time: L.time, noPowers: L.powers === 'off', noBoxes: L.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
     const game = new TR.Game(cfg);
     cfg.roster = game.players.map((p) => ({ id: p.id, name: p.name, kind: p.kind === 'bot' ? 'bot' : 'human', skin: p.skin, hat: p.hat, trail: p.trail, team: p.team }));
     party.inGame = true;
@@ -198,8 +203,11 @@
   }
 
   // ---------------- main loop ----------------
-  function frame(now) {
-    requestAnimationFrame(frame);
+  // bg = called by the background timer (the host's tab is hidden or slowed down): run the game, skip drawing
+  let lastRaf = 0;
+  function frame(now, bg) {
+    if (bg) { if (!(app.session && app.session.kind === 'host' && !app.session.paused)) return; }
+    else { requestAnimationFrame(frame); lastRaf = performance.now(); }
     let dt = (now - last) / 1000; last = now;
     if (dt > 0.1) dt = 0.1;
     const sess = app.session;
@@ -241,6 +249,7 @@
         v.update();
         if (sess.pendingEvents) { renderer.onEvents(sess.pendingEvents, sess.view, sess.view.localIds); sess.pendingEvents = null; }
       }
+      if (bg) return;
       const state = sess.game || sess.view;
       renderer.update(sess.paused ? 0 : dt, state);
       // one shared screen for everyone on this device (the camera zooms to fit them all)
@@ -294,6 +303,13 @@
     if (TR.account.dailyGift) TR.ui.toast('🎁 Daily bonus: +100 coins!', 3500);
     newMenuGame();
     requestAnimationFrame(frame);
+    // When the HOST's tab is in the background, browsers stop drawing it (and slow its timers to 1 a second), which froze the
+    // whole match and made the other players jump around. A tiny background worker keeps ticking at full speed: it keeps the
+    // host's game running whenever normal frames stop coming.
+    try {
+      const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},16)'], { type: 'text/javascript' })));
+      wk.onmessage = () => { if (performance.now() - lastRaf > 60) frame(performance.now(), true); };
+    } catch (e) { /* no workers: nothing to do */ }
     TR.debug = { app, renderer };
     checkForUpdate();
     setInterval(() => { if (!app.session) checkForUpdate(); }, 5 * 60 * 1000);
