@@ -295,6 +295,21 @@
     newMenuGame();
     requestAnimationFrame(frame);
     TR.debug = { app, renderer };
+    checkForUpdate();
+    setInterval(() => { if (!app.session) checkForUpdate(); }, 5 * 60 * 1000);
+  }
+  // Browsers (and Macs, where Ctrl+F5 does nothing) can keep an old copy of the game.
+  // Ask the site which version is live; if it's newer, reload once to pick it up.
+  async function checkForUpdate() {
+    try {
+      const html = await (await fetch('index.html?check=' + Date.now(), { cache: 'no-store' })).text();
+      const m = html.match(/\?v=([0-9a-z-]+)/i);
+      if (!m || m[1] === TR.GAME_VERSION) return;
+      if (sessionStorage.getItem('tr-upd') === m[1]) return; // already tried this one
+      sessionStorage.setItem('tr-upd', m[1]);
+      TR.ui.toast('⬆️ Updating to the newest version…', 2000);
+      setTimeout(() => location.replace(location.pathname + '?v=' + m[1]), 900);
+    } catch (e) { /* offline: keep playing */ }
   }
   boot();
 })();
