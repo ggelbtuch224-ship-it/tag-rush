@@ -44,7 +44,7 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
   - Every key can be changed under Controls.
 
 **Secret combo:** hold LEFT + RIGHT + DASH together (A + D + S for player 1), then press JUMP: you get **6 jumps in a row** straight up. Tap JUMP for each one, or just hold it.
-- **Online parties** for different devices: one player creates a party, and the others type its 5-letter code.
+- **Online parties** for different devices: one player creates a party, and the others type its 5-letter code. Your own player always moves on your own screen, so a slow or patchy connection can't pull you back or teleport you. If the connection stalls, the other players pause for a moment and then catch up smoothly.
 - **Accounts with username + password** (no email). They save coins, level, wins and skins.
 - **Shop** with 23 skins, 15 hats and 10 trails, plus a **profile** and a **leaderboard**.
 - **Touch controls** on phones and tablets.
