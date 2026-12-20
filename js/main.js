@@ -139,7 +139,7 @@
     const cfg = { mapId: pickMap(L.map, roster.length), mode: L.mode, time: L.time, noPowers: L.powers === 'off', noBoxes: L.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
     const game = new TR.Game(cfg);
     cfg.roster = game.players.map((p) => ({ id: p.id, name: p.name, kind: p.kind === 'bot' ? 'bot' : 'human', skin: p.skin, hat: p.hat, trail: p.trail, team: p.team }));
-    party.inGame = true;
+    party.inGame = true; party.stq = {}; party.viewTick = {};
     party.broadcast({ t: 'start', cfg });
     begin({ kind: 'host', cfg, game, locals: [{ id: 'h', slot: 0 }], snapT: 0, events: [] });
   };
@@ -148,7 +148,7 @@
     party.on('left', (id, m) => {
       TR.ui.toast(`${m ? m.name : 'A player'} left`);
       const s = app.session;
-      if (s && s.kind === 'host') { const p = s.game.players.find((x) => x.id === id); if (p) { p.kind = 'bot'; p.brain = new TR.Bot(p, 'medium'); } }
+      if (s && s.kind === 'host') { const p = s.game.players.find((x) => x.id === id); if (p) { p.kind = 'bot'; p.owned = false; p.brain = new TR.Bot(p, 'medium'); } }
     });
     // client messages
     party.on('lobby', () => { if (TR.ui.screen === 'online') TR.ui.renderLobby(); });
@@ -159,7 +159,11 @@
     party.on('snap', (msg) => {
       const s = app.session; if (!s || s.kind !== 'client') return;
       s.view.push(msg.s);
-      if (msg.ev && msg.ev.length) s.pendingEvents = (s.pendingEvents || []).concat(msg.ev);
+    });
+    party.on('ev', (msg) => {
+      const s = app.session; if (!s || s.kind !== 'client' || !msg.ev) return;
+      const ev = s.view.filterEvents(msg.ev);
+      if (ev.length) s.pendingEvents = (s.pendingEvents || []).concat(ev);
     });
     party.on('end', (msg) => {
       const s = app.session; if (!s || s.kind !== 'client') return;
@@ -220,7 +224,7 @@
         while (acc >= DT && steps < 6) {
           const inputs = {};
           for (const l of sess.locals) inputs[l.id] = TR.input.read(l.slot, sess.locals.length === 1);
-          if (sess.kind === 'host') for (const p of g.players) if (p.kind === 'remote') inputs[p.id] = app.party.takeInputs(p.id); // a list: 0, 1 or 2 key-press ticks
+          if (sess.kind === 'host') for (const p of g.players) if (p.kind === 'remote') inputs[p.id] = { net: (ep) => app.party.takeStates(p.id, ep) }; // they move themselves; we copy
           g.step(inputs);
           if (g.events.length) {
             renderer.onEvents(g.events, g, g.localIds);
@@ -232,21 +236,21 @@
         if (steps >= 6) acc = 0;
         if (sess.kind === 'host') {
           sess.snapT += dt;
-          if (sess.snapT >= 1 / 30) { sess.snapT = 0; const snap = g.snapshot(); snap.ak = app.party.acks; app.party.broadcast({ t: 'snap', s: snap, ev: sess.events.slice(-40) }); sess.events = []; }
+          if (sess.snapT >= 1 / 30) { sess.snapT = 0; app.party.broadcastFast({ t: 'snap', s: g.snapshot() }); if (sess.events.length) app.party.broadcast({ t: 'ev', ev: sess.events.slice(-40) }); sess.events = []; }
         }
         if (g.phase === 'over' && g.phaseT <= 0) finishMatch(sess);
       } else if (sess.kind === 'client') {
         // fixed 60Hz input ticks: each one is numbered, sent to the host, and moves my player right away
-        const v = sess.view; v.pacc += dt; const batch = []; let first = 0, n = 0;
+        const v = sess.view; v.pacc += dt; let n = 0;
         while (v.pacc >= DT && n < 6) {
-          const inp = v.phase === 'play' ? TR.input.read(0, true) : { l: false, r: false, j: false, dash: 0, pw: false }; // keys pressed before GO don't count (keeps host and screen in step)
-          const seq = v.tickInput(inp); if (!first) first = seq;
-          batch.push([inp.l ? 1 : 0, inp.r ? 1 : 0, inp.j ? 1 : 0, inp.dash || 0, inp.pw ? 1 : 0, inp.c ? 1 : 0]);
+          const inp = v.phase === 'play' ? TR.input.read(0, true) : { l: false, r: false, j: false, dash: 0, pw: false }; // keys pressed before GO don't count
+          v.tickInput(inp);
           v.pacc -= DT; n++;
         }
         if (n >= 6) v.pacc = 0;
-        app.party.sendInputs(first, batch);
-        v.update();
+        const out = v.takeOut(); if (out) app.party.sendStates(out);
+        v.update(dt);
+        if (v.localEv.length) { renderer.onEvents(v.localEv, v, v.localIds); v.localEv = []; }
         if (sess.pendingEvents) { renderer.onEvents(sess.pendingEvents, sess.view, sess.view.localIds); sess.pendingEvents = null; }
       }
       if (bg) return;

@@ -16,7 +16,7 @@
     giant:  { name: 'Giant',       icon: '🦍', color: '#ff7a7a', dur: 6, w: 5 },
     rocket: { name: 'Rocket',      icon: '🚀', color: '#ff8a3d', dur: 0, w: 8 },
     slime:  { name: 'Slime Trap',  icon: '🟢', color: '#6dff6d', dur: 0, w: 7 },
-    blink:  { name: 'Blink',       icon: '✨', color: '#fff', dur: 0, w: 6 },
+    blink:  { name: 'Blink',       icon: '✨', color: '#ffffff', dur: 0, w: 6 },
   };
   // Powers: each player picks ONE before the match and uses it with their POWER key. It recharges on a cooldown.
   TR.ABILITIES = {
@@ -71,6 +71,10 @@
       this.placePlayers();
       if (this.mode !== 'freeze') this.pickIt();
       for (const p of this.players) if (p.kind === 'bot') p.brain = new TR.Bot(p, p.level);
+      // online joiners move themselves; 'epoch' counts each time the host takes over (unique per match)
+      const base = ((cfg.seed || 1) % 9973 + 1) * 1000;
+      for (const p of this.players) { p.epoch = base; p.owned = false; p.netPc = 0; p.lagT = 0; }
+      this.past = []; // where everyone was over the last ~0.6s (fair tags for online chasers)
     }
     makePlayer(r, i) {
       const P = TR.PHYS;
@@ -166,7 +170,8 @@
         let inp = { l: false, r: false, j: false, dash: 0 };
         let list = null;
         if (p.kind === 'bot') { if (p.brain) inp = p.brain.think(this); }
-        else if (inputs && Array.isArray(inputs[p.id])) list = inputs[p.id]; // online player: replay their exact key presses
+        else if (inputs && inputs[p.id] && inputs[p.id].net) { this.stepRemote(p, inputs[p.id].net); continue; } // online joiner
+        else if (inputs && Array.isArray(inputs[p.id])) list = inputs[p.id];
         else if (inputs && inputs[p.id]) inp = inputs[p.id];
         if (list) {
           if (!list.length) { this.updatePlayer(p, null); continue; } // lag hiccup: wait, don't guess
@@ -199,6 +204,54 @@
         this.updateDoors();
         this.updateTraps();
       }
+      // did the game itself just move an online joiner (teleporter, Blink, stun, knock-back, size change...)?
+      // then the host takes over their player until their screen has caught up with the new spot
+      for (const p of this.players) {
+        if (!p.owned) continue;
+        const o = p.own;
+        if (!o || !p.alive || p.frozen || p.stunT > 0 || p.dizzyT > 0 || p.warp || p.x !== o[0] || p.y !== o[1] || p.vx !== o[2] || p.vy !== o[3] || p.w !== o[4] || p.h !== o[5] || p.dashT !== o[6] ||
+          (!p.fx.ghost && !this.world.boxFree(p.x, p.y, p.w, p.h))) { p.owned = false; p.epoch++; } // (stuck in a wall after Ghost ran out: the host pops them out)
+      }
+      const snap = {}; for (const p of this.players) snap[p.id] = { x: p.x, y: p.y, w: p.w, h: p.h };
+      this.past.push(snap); if (this.past.length > 36) this.past.shift();
+    }
+    // An online joiner: their own screen moves them and sends where they are; the host copies it.
+    stepRemote(p, take) {
+      if (!p.alive) return;
+      const still = { l: false, r: false, j: false, dash: 0 };
+      if (!p.canAct) { if (p.owned) { p.owned = false; p.epoch++; } this.updatePlayer(p, still); return; } // stunned / frozen / teleporting / not started: the host moves them
+      const got = take(p.epoch);
+      if (!got) {
+        if (p.owned) this.updatePlayerTimers(p); // their next move hasn't arrived yet: stay put (never guess)
+        else this.updatePlayer(p, still); // waiting for their screen to take over from the host
+        return;
+      }
+      p.owned = true;
+      if (this.updatePlayerTimers(p)) return;
+      const s = got.s;
+      p.x = s[1]; p.y = s[2]; p.vx = s[3]; p.vy = s[4]; p.facing = s[5] || 1; p.onGround = !!s[6]; p.dashT = s[7]; p.dashCd = s[8];
+      p.input = { l: !!(s[9] & 1), r: !!(s[9] & 2), j: !!(s[9] & 4), dash: 0 };
+      p.lagT = got.vt ? TR.clamp(this.tick - got.vt, 0, 30) : 0;
+      for (const e of got.ev) { if (e === 'land') p.squash = 0.12; this.emit({ t: e, id: p.id, x: p.x + p.w / 2, y: p.y + p.h }); }
+      p.own = [p.x, p.y, p.vx, p.vy, p.w, p.h, p.dashT];
+      // their power: pressed on their screen (counted, so a lost packet can't lose it)
+      if (got.pc > p.netPc) {
+        p.netPc = got.pc;
+        if (!this.noPowers && p.powerCd <= 0.2) {
+          const keep = TR.PRED_POWERS && TR.PRED_POWERS[p.power] ? [p.x, p.y, p.vx, p.vy, p.dashT, p.dashDir, p.onGround] : null;
+          this.usePower(p);
+          if (keep) { [p.x, p.y, p.vx, p.vy, p.dashT, p.dashDir, p.onGround] = keep; p.own = [p.x, p.y, p.vx, p.vy, p.w, p.h, p.dashT]; } // the jump / dash already happened on their screen
+        }
+      }
+    }
+    // touching, and for an online chaser also what they SAW on their screen a moment ago (fair tags with lag)
+    touch(a, b, m) {
+      if (this.overlap(a, b, m)) return true;
+      if (a.owned && a.lagT > 0 && this.past.length) {
+        const q = this.past[Math.max(0, this.past.length - 1 - Math.round(a.lagT))][b.id];
+        if (q && this.overlap(a, q, m)) return true;
+      }
+      return false;
     }
     // inp = null: the player waits this tick (online lag hiccup). moveOnly: an extra catch-up move, timers already ran.
     updatePlayer(p, inp, moveOnly) {
@@ -306,12 +359,12 @@
           if (!a.alive || a.warp || a.stunT > 0) continue;
           for (const b of ps) {
             if (a === b || !b.alive || b.warp) continue;
-            if (a.team === 'red' && b.team === 'blue' && !b.frozen && b.immuneT <= 0 && !a.frozen && !a.fx.ghost && !b.fx.ghost && this.overlap(a, b, 3)) {
+            if (a.team === 'red' && b.team === 'blue' && !b.frozen && b.immuneT <= 0 && !a.frozen && !a.fx.ghost && !b.fx.ghost && this.touch(a, b, 3)) {
               if (b.fx.shield) { this.breakShield(b, a); continue; }
               b.frozen = true; b.vx = 0; a.freezes++;
               this.emit({ t: 'freeze', id: b.id, by: a.id, x: b.x + b.w / 2, y: b.y + b.h / 2 });
               this.emit({ t: 'feed', text: `${a.name} froze ${b.name}`, color: '#7fd7ff' });
-            } else if (a.team === 'blue' && b.team === 'blue' && !a.frozen && b.frozen && this.overlap(a, b, 6)) {
+            } else if (a.team === 'blue' && b.team === 'blue' && !a.frozen && b.frozen && this.touch(a, b, 6)) {
               b.frozen = false; b.immuneT = 1.5; a.rescues++;
               this.emit({ t: 'unfreeze', id: b.id, by: a.id, x: b.x + b.w / 2, y: b.y + b.h / 2 });
               this.emit({ t: 'feed', text: `${a.name} saved ${b.name}!`, color: '#7dff9a' });
@@ -326,7 +379,7 @@
         if (!a.it || !a.alive || a.dizzyT > 0 || a.stunT > 0 || a.warp || a.fx.ghost) continue;
         for (const b of ps) {
           if (b === a || b.it || !b.alive || b.warp || b.immuneT > 0 || b.fx.ghost || a.noTag[b.id]) continue;
-          if (!this.overlap(a, b, 3)) continue;
+          if (!this.touch(a, b, 3)) continue;
           if (b.fx.shield) { this.breakShield(b, a); continue; }
           a.it = false; b.it = true; a.tags++;
           b.noTag[a.id] = 2; // only until they stop touching (see updatePlayer)
@@ -605,7 +658,8 @@
       return {
         tk: this.tick, ph: this.phase, pt: r(this.phaseT), tl: r(this.timeLeft), rd: this.round, wt: this.winText, wteam: this.winTeam,
         pl: this.players.map((p) => [p.id, r(p.x), r(p.y), r(p.vx), r(p.vy), p.w, p.h, p.facing, (p.it ? 1 : 0) | (p.frozen ? 2 : 0) | (p.alive ? 4 : 0) | (p.onGround ? 8 : 0) | (p.stunT > 0 ? 16 : 0) | (p.dizzyT > 0 ? 32 : 0) | (p.immuneT > 0 ? 64 : 0),
-          Object.keys(p.fx).map((k) => k + ':' + r(p.fx[k])).join(','), p.warp ? p.warp.phase + ':' + r(p.warp.t) + ':' + p.warp.color : '', r(p.dashT), r(p.dashCd), p.squash > 0 ? 1 : 0, p.power, r(Math.max(0, p.powerCd))]),
+          Object.keys(p.fx).map((k) => k + ':' + r(p.fx[k])).join(','), p.warp ? p.warp.phase + ':' + r(p.warp.t) + ':' + p.warp.color : '', r(p.dashT), r(p.dashCd), p.squash > 0 ? 1 : 0, p.power, r(Math.max(0, p.powerCd)), p.epoch,
+          p.kind === 'remote' && this.phase === 'play' && p.alive && !p.frozen && p.stunT <= 0 && p.dizzyT <= 0 && !p.warp ? 1 : 0]),
         it: this.items.map((i) => [i.id, i.kind, r(i.x), r(i.y), r(i.t)]),
         po: this.portals.map((p) => [p.id, r(p.a.x), r(p.a.y), r(p.b.x), r(p.b.y), r(p.t), p.open ? 1 : 0, r(p.closeT), p.hue]),
         tr: this.traps.map((t) => [t.id, r(t.x), r(t.y), r(t.t)]),

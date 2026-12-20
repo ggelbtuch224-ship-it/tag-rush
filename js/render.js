@@ -594,18 +594,20 @@
       // pressure plates + trapdoors
       if (state.doors) for (const d of state.doors) this.drawDoor(ctx, d);
       // pads
-      for (const pd of this.pads) if (inView(pd.x + T, pd.y)) this.drawPad(ctx, pd);
+      // (each one drawn on its own: if one ever fails to draw, it can't stop the players being drawn)
+      const safe = (f) => { const tm = ctx.getTransform(); try { f(); } catch (e) { ctx.setTransform(tm); ctx.globalAlpha = 1; if (!this.warned) { this.warned = true; console.warn('draw error', e); } } };
+      for (const pd of this.pads) if (inView(pd.x + T, pd.y)) safe(() => this.drawPad(ctx, pd));
       // traps
-      for (const t of state.traps) if (inView(t.x, t.y)) this.drawTrap(ctx, t);
+      for (const t of state.traps) if (inView(t.x, t.y)) safe(() => this.drawTrap(ctx, t));
       // portals
-      for (const pr of state.portals) for (const end of [pr.a, pr.b]) if (inView(end.x, end.y)) this.drawPortal(ctx, end.x, end.y, pr);
+      for (const pr of state.portals) for (const end of [pr.a, pr.b]) if (inView(end.x, end.y)) safe(() => this.drawPortal(ctx, end.x, end.y, pr));
       // items
-      for (const it of state.items) if (inView(it.x, it.y)) this.drawItem(ctx, it);
+      for (const it of state.items) if (inView(it.x, it.y)) safe(() => this.drawItem(ctx, it));
       // ground shadows + players (viewer last so they're on top)
       const mine = (id) => (v.pids ? v.pids.includes(id) : id === v.pid);
       const ordered = state.players.slice().sort((a, b) => mine(a.id) - mine(b.id));
-      for (const p of ordered) { if (!p.alive) continue; const q = ip(p); if (inView(q.x, q.y)) this.drawShadow(ctx, p, q); }
-      for (const p of ordered) { if (!p.alive) continue; const q = ip(p); if (inView(q.x, q.y)) this.drawPlayer(ctx, p, q, mine(p.id) ? p.id : v.pid, state); }
+      for (const p of ordered) { if (!p.alive) continue; const q = ip(p); if (inView(q.x, q.y)) safe(() => this.drawShadow(ctx, p, q)); }
+      for (const p of ordered) { if (!p.alive) continue; const q = ip(p); if (inView(q.x, q.y)) safe(() => this.drawPlayer(ctx, p, q, mine(p.id) ? p.id : v.pid, state)); }
       // effects
       this.drawEffects(ctx, view);
       ctx.restore();
@@ -715,7 +717,8 @@
       const s = it.t < 0.3 ? it.t / 0.3 : it.t > 22 ? (Math.sin(this.time * 20) > 0 ? 1 : 0.3) : 1;
       const x = it.x, y = it.y + bob;
       ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-      const gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 30); gl.addColorStop(0, def.color + 'aa'); gl.addColorStop(1, def.color + '00');
+      const gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 30); const c6 = /^#[0-9a-f]{3}$/i.test(def.color) ? '#' + def.color.slice(1).split('').map((h) => h + h).join('') : def.color;
+      gl.addColorStop(0, c6 + 'aa'); gl.addColorStop(1, c6 + '00');
       ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.3); ctx.fill();
       ctx.rotate(Math.sin(this.time * 2 + it.id) * 0.15);
       const g = ctx.createLinearGradient(0, -15, 0, 15); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d9dff0');
