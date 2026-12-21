@@ -217,7 +217,7 @@
           (!p.fx.ghost && !this.world.boxFree(p.x, p.y, p.w, p.h))) { p.owned = false; p.epoch++; } // (stuck in a wall after Ghost ran out: the host pops them out)
       }
       const snap = {}; for (const p of this.players) snap[p.id] = { x: p.x, y: p.y, w: p.w, h: p.h };
-      this.past.push(snap); if (this.past.length > 36) this.past.shift();
+      this.past.push(snap); this.pastN = (this.pastN || 0) + 1; if (this.past.length > 36) this.past.shift();
     }
     // An online joiner: their own screen moves them and sends where they are; the host copies it.
     stepRemote(p, take) {
@@ -263,7 +263,10 @@
     touch(a, b, m) {
       if (this.overlap(a, b, m)) return true;
       if (a.owned && a.lagT > 0 && this.past.length) {
-        const q = this.past[Math.max(0, this.past.length - 1 - Math.round(a.lagT))][b.id];
+        const i = Math.max(0, this.past.length - 1 - Math.round(a.lagT));
+        // never look back to before `a` became IT: that old spot is where the tag itself happened
+        const n = (this.pastN || 0) - (this.past.length - i);
+        const q = n >= (a.itAt || 0) ? this.past[i][b.id] : null;
         if (q && this.overlap(a, q, m)) return true;
       }
       return false;
@@ -285,8 +288,8 @@
       if (p.dodgeCd > 0) p.dodgeCd -= DT;
       if (p.warpCd > 0) p.warpCd -= DT;
       if (p.powerCd > 0 && this.phase === 'play') p.powerCd -= DT;
-      // instant comebacks: you can tag back the moment you've separated from the person who tagged you
-      for (const k in p.noTag) { p.noTag[k] -= DT; const o = this.players.find((q) => q.id === k); if (p.noTag[k] <= 0 || !o || !this.overlap(p, o, 3)) delete p.noTag[k]; }
+      // tag-backs: you have to wait 1 second before you can tag the person who tagged you
+      for (const k in p.noTag) { p.noTag[k] -= DT; if (p.noTag[k] <= 0 || !this.players.some((q) => q.id === k)) delete p.noTag[k]; }
       if (p.squash > 0) p.squash -= DT;
 
       if (p.warp) {
@@ -402,7 +405,8 @@
           if (b.fx.shield) { this.breakShield(b, a); continue; }
           if (b.kind === 'bot' && b.level === 'impossible' && !(b.dodgeCd > 0)) { this.dodge(b, a); continue; }
           a.it = false; b.it = true; a.tags++;
-          b.noTag[a.id] = b.kind === 'bot' && b.level === 'impossible' ? 0.4 : 2; // only until they stop touching (see updatePlayer)
+          b.noTag[a.id] = b.kind === 'bot' && b.level === 'impossible' ? 0.4 : 1; // 1s before you can tag back the person who tagged you
+          b.itAt = this.pastN || 0;
           if (a.kind === 'bot' && a.level === 'impossible') a.immuneT = Math.max(a.immuneT, TR.BOT_LEVELS.impossible.noBack); // no tag-backs: it gets away
           this.emit({ t: 'tag', a: a.id, b: b.id, x: (a.x + b.x) / 2 + b.w / 2, y: (a.y + b.y) / 2 + b.h / 2 });
           this.emit({ t: 'feed', text: `${a.name} tagged ${b.name}!`, color: '#ff6b6b' });
