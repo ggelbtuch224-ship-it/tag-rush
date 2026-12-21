@@ -48,6 +48,7 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
 
 **Secret combo:** hold LEFT + RIGHT + DASH together (A + D + S for player 1), then press JUMP: you get **6 jumps in a row** straight up. Tap JUMP for each one, or just hold it.
 - **Online parties** for different devices: one player creates a party, and the others type its 5-letter code. Your own player always moves on your own screen, so a slow or patchy connection can't pull you back or teleport you. If the connection stalls, the other players pause for a moment and then catch up smoothly.
+- **Naming guests:** players who are not logged in show a GUEST tag in the party lobby. Only the party host sees a **✏️ Name** button on them and can give them a name, which they keep for the whole party.
 - **Accounts with username + password** (no email). They save coins, level, wins and skins.
 - **Shop** with 40 skins, 20 hats and 15 trails, from Common to ✨ Legendary and 🌟 Mythic (animated skins like Inferno, Aurora, Holo, Black Hole and Phoenix), plus a **profile** and a **leaderboard**.
 - **Admin account:** the admin can't play; logging in opens an admin panel to give or take coins and XP, unlock everything, reset or delete a player, give coins to everyone, and post an announcement on the home screen.
