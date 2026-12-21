@@ -17,7 +17,7 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
 - **7 big maps:** Sunny Meadows, Frost Peak (no sliding), Neon City, Pirate Cove, Jungle Temple, Desert Ruins and Sky Station. Each has jump pads, one-way platforms and random teleporters. On **Pirate Cove**, stand on the brass pressure plate on the ship's deck for 1 second: the trapdoors open for 10 seconds and there's a treasure box in the secret cargo hold. You can always jump back out. Going through a teleporter plays a short animation: you get sucked into the portal, fly as a glowing comet, and pop out the other side.
 - **3 modes:**
   - **Classic Tag:** whoever is IT when time runs out loses.
-  - **Instant comebacks:** the moment you get tagged you can tag right back, with no freeze or cooldown.
+  - **Tag-backs:** after you get tagged you have to wait 1 second before you can tag back the person who tagged you.
   - **Knockout:** whoever is IT at the end of each round is out; last one standing wins.
   - **Freeze Tag:** two teams with a timer. Red is IT: tag a Blue player and they freeze in place until a Blue teammate touches them. Red wins as soon as every Blue player is frozen; Blue wins if the time runs out first. At least 3 Red vs 4 Blue, and bots fill the empty spots.
 - **Powers you choose before the match:** each player picks one of 10 powers and uses it with their POWER key. After each use it recharges.
