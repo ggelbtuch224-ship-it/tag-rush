@@ -52,7 +52,7 @@
           if (this.inGame) { conn.send({ t: 'busy' }); setTimeout(() => conn.close(), 300); return; }
           id = 'p' + TR.uid().slice(0, 5);
           this.conns[id] = conn;
-          const m = { id, name: clean(msg.name), skin: msg.skin, hat: msg.hat, trail: msg.trail, level: msg.level | 0, power: TR.ABILITIES[msg.power] ? msg.power : 'double' };
+          const m = { id, name: clean(msg.name), guest: !!msg.guest, skin: msg.skin, hat: msg.hat, trail: msg.trail, level: msg.level | 0, power: TR.ABILITIES[msg.power] ? msg.power : 'double' };
           this.members.push(m);
           conn.send({ t: 'welcome', id, code: this.code });
           this.broadcastLobby();
@@ -66,7 +66,7 @@
           if (msg.vt > (this.viewTick[id] || 0)) this.viewTick[id] = msg.vt;
         } else if (msg.t === 'update' && id) {
           const m = this.members.find((x) => x.id === id);
-          if (m) { m.name = clean(msg.name); m.skin = msg.skin; m.hat = msg.hat; m.trail = msg.trail; if (TR.ABILITIES[msg.power]) m.power = msg.power; this.broadcastLobby(); this.emit('members', this.members); }
+          if (m) { m.name = m.nick || clean(msg.name); m.skin = msg.skin; m.hat = msg.hat; m.trail = msg.trail; if (TR.ABILITIES[msg.power]) m.power = msg.power; this.broadcastLobby(); this.emit('members', this.members); }
         }
       };
       conn.on('data', handle);
@@ -93,6 +93,15 @@
       }
     }
     broadcastLobby() { this.broadcast({ t: 'lobby', members: this.members, settings: this.settings }); }
+    // only the host can rename, and only players without an account (guests)
+    rename(id, name) {
+      if (!this.isHost) return false;
+      const m = this.members.find((x) => x.id === id);
+      if (!m || !m.guest) return false;
+      m.nick = clean(name); m.name = m.nick;
+      this.broadcastLobby(); this.emit('members', this.members);
+      return true;
+    }
     setSettings(s) { this.settings = s; this.broadcastLobby(); }
     // The joiner's newest moves for this tick (they always move themselves, the host never guesses).
     // Normally 1. Behind after a hiccup: a few at a time (a quick fast-forward, not a teleport).

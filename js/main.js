@@ -9,7 +9,7 @@
 
   function me() {
     const p = TR.account.profile;
-    return { name: p.username, skin: p.skin, hat: p.hat, trail: p.trail, level: TR.account.level(), power: TR.ABILITIES[p.power] ? p.power : 'double' };
+    return { name: p.username, guest: !!TR.account.guest, skin: p.skin, hat: p.hat, trail: p.trail, level: TR.account.level(), power: TR.ABILITIES[p.power] ? p.power : 'double' };
   }
   // Random: with 4 players or fewer (1v1, 2v2) pick one of the small maps, otherwise a big one
   function pickMap(id, n) {

@@ -456,7 +456,19 @@
     for (const m of party.members) {
       const d = document.createElement('div'); d.className = 'member';
       const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; TR.drawPreview(cv, m.skin, m.hat);
-      d.appendChild(cv); d.insertAdjacentHTML('beforeend', `<span>${TR.esc(m.name)}${m.id === party.myId ? ' (you)' : ''}</span>${m.host ? '<small>HOST</small>' : ''}`);
+      d.appendChild(cv); d.insertAdjacentHTML('beforeend', `<span>${TR.esc(m.name)}${m.id === party.myId ? ' (you)' : ''}</span>${m.host ? '<small>HOST</small>' : ''}${m.guest ? '<small class="guest-tag">GUEST</small>' : ''}`);
+      if (party.isHost && m.guest) { // the host can name players who aren't logged in
+        const b = document.createElement('button'); b.className = 'btn small rename-btn'; b.textContent = '✏️ Name'; b.title = 'Give this guest a name';
+        b.onclick = () => {
+          const inp = document.createElement('input'); inp.className = 'rename-input'; inp.maxLength = 16; inp.value = m.name; inp.placeholder = 'New name';
+          let done = false;
+          const save = (ok) => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== m.name) { party.rename(m.id, v); UI.toast('Renamed to ' + m.name); } UI.renderLobby(); };
+          inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') save(true); else if (e.key === 'Escape') save(false); };
+          inp.onblur = () => save(true);
+          b.replaceWith(inp); inp.focus(); inp.select();
+        };
+        d.appendChild(b);
+      }
       mem.appendChild(d);
     }
     $('#lobby-count').textContent = `(${party.members.length})`;
