@@ -38,6 +38,7 @@
     roster.push({ id: 'L0', name: P.name, kind: 'local', slot: 0, skin: P.skin, hat: P.hat, trail: P.trail, team: s.team || null, power: P.power });
     if (s.locals >= 2) roster.push({ id: 'L1', name: s.p2.name || 'Player 2', kind: 'local', slot: 1, skin: s.p2.skin, hat: 'none', trail: 'dust', power: s.p2.power });
     if (s.locals >= 3) roster.push({ id: 'L2', name: s.p3.name || 'Player 3', kind: 'local', slot: 2, skin: s.p3.skin, hat: 'none', trail: 'dust', power: s.p3.power });
+    if (s.locals >= 4 && s.p4) roster.push({ id: 'L3', name: s.p4.name || 'Player 4', kind: 'local', slot: 3, skin: s.p4.skin, hat: 'none', trail: 'dust', power: s.p4.power });
     const nb = needBots(s.mode, roster.length, s.bots);
     roster.push(...botRoster(nb, s.diff, roster.map((r) => r.name)));
     const cfg = { mapId: pickMap(s.map, roster.length), mode: s.mode, time: s.time, noPowers: s.powers === 'off', noBoxes: s.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
@@ -52,8 +53,11 @@
     state.splitLabels = false;
     // key hint shown on each local player's power badge
     const solo = sess.locals.length === 1;
-    state.localKeys = {};
-    for (const l of sess.locals) { const b = TR.input.bindings[l.slot || 0]; state.localKeys[l.id] = TR.input.isTouch() && solo ? '' : TR.input.keyName(b.power); }
+    app.refreshKeys = () => {
+      state.localKeys = {};
+      for (const l of sess.locals) { const b = TR.input.bindings[l.slot || 0]; state.localKeys[l.id] = TR.input.isTouch() && solo ? '' : TR.input.keyName(b.power); }
+    };
+    app.refreshKeys();
     const myPower = (TR.ABILITIES[(sess.locals[0] && sess.locals[0].power) || me().power] || TR.ABILITIES.double);
     $('#touch-pw').textContent = myPower.icon;
     state.noPowers = !!sess.cfg.noPowers; // 'No powers' match: nobody can use a picked power
@@ -280,11 +284,17 @@
   // ---------------- pause ----------------
   function pause(on) {
     const s = app.session; if (!s) return;
+    showPauseSettings(false);
     if (s.kind !== 'local') { // online games can't freeze time for everyone
       $('#modal-pause').classList.toggle('hidden', !on); s.paused = false; return;
     }
     s.paused = on; $('#modal-pause').classList.toggle('hidden', !on);
     if (on) TR.input.clear();
+  }
+  function showPauseSettings(on) {
+    $('#pause-main').classList.toggle('hidden', on); $('#pause-set').classList.toggle('hidden', !on);
+    $('#modal-pause .panel').classList.toggle('set-open', on);
+    if (on) TR.ui.renderPauseSettings();
   }
   window.addEventListener('keydown', (e) => {
     if ((e.code === 'Escape' || e.code === 'KeyP') && app.session && !TR.input.capturing && $('#modal-results').classList.contains('hidden')) pause($('#modal-pause').classList.contains('hidden'));
@@ -299,12 +309,16 @@
     TR.input.setupTouch($('#touch'));
     $('#pause-btn').onclick = () => pause(true);
     $('#pause-resume').onclick = () => pause(false);
+    $('#pause-resume2').onclick = () => pause(false);
+    $('#pause-settings').onclick = () => { TR.sfx.play('click'); showPauseSettings(true); };
+    $('#pause-back').onclick = () => { TR.sfx.play('click'); showPauseSettings(false); };
     $('#pause-quit').onclick = () => { $('#modal-pause').classList.add('hidden'); app.quit(); };
     document.addEventListener('pointerdown', () => TR.sfx.unlock(), { once: true });
     TR.ui.init();
     await TR.account.init();
     TR.ui.go('home');
     if (TR.account.dailyGift) TR.ui.toast('🎁 Daily bonus: +100 coins!', 3500);
+    if (TR.account.gift) setTimeout(() => TR.ui.showGift(), TR.account.dailyGift ? 3800 : 300);
     newMenuGame();
     requestAnimationFrame(frame);
     // When the HOST's tab is in the background, browsers stop drawing it (and slow its timers to 1 a second), which froze the

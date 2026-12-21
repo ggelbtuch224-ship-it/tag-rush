@@ -8,9 +8,12 @@
 
   const UI = (TR.ui = {
     screen: 'home',
-    setup: Object.assign({ mode: 'classic', map: 'meadow', locals: 1, bots: 3, diff: 'medium', time: 120, powers: 'on', boxes: 'on', team: '', p2: { name: 'Player 2', skin: 'blue' }, p3: { name: 'Player 3', skin: 'green' } }, TR.store.get('setup', {})),
+    setup: Object.assign({ mode: 'classic', map: 'meadow', locals: 1, bots: 3, diff: 'medium', time: 120, powers: 'on', boxes: 'on', team: '', p2: { name: 'Player 2', skin: 'blue' }, p3: { name: 'Player 3', skin: 'green' }, p4: { name: 'Player 4', skin: 'orange' } }, TR.store.get('setup', {})),
     lobby: Object.assign({ mode: 'classic', map: 'random', bots: 2, diff: 'medium', time: 120, powers: 'on', boxes: 'on' }, TR.store.get('lobby', {})),
   });
+
+  if (!UI.setup.p4) UI.setup.p4 = { name: 'Player 4', skin: 'orange' };
+  const localPs = (i) => [null, UI.setup.p2, UI.setup.p3, UI.setup.p4][i];
 
   UI.toast = function (msg, ms) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -19,7 +22,10 @@
   UI.go = function (name) {
     TR.sfx.play('click');
     if (UI.screen === 'online' && name !== 'online' && TR.app.party && !TR.app.session) { /* stay in party while browsing */ }
+    if (A().admin && name !== 'admin') name = 'admin'; // the admin account can't play
+    if (!A().admin && name === 'admin') name = 'home';
     UI.screen = name;
+    document.body.classList.toggle('admin-mode', !!A().admin);
     $$('.screen').forEach((s) => s.classList.add('hidden'));
     const el = $('#screen-' + name); if (el) el.classList.remove('hidden');
     $('#topbar').classList.remove('hidden');
@@ -30,6 +36,7 @@
     if (name === 'settings') UI.renderSettings();
     if (name === 'online') UI.renderOnline();
     if (name === 'home') UI.renderHome();
+    if (name === 'admin') UI.renderAdmin();
   };
   UI.hideAll = function () { $$('.screen').forEach((s) => s.classList.add('hidden')); $('#topbar').classList.add('hidden'); };
 
@@ -38,7 +45,7 @@
     const p = P(); if (!p) return;
     $('#tb-coins').textContent = p.coins.toLocaleString();
     $('#tb-level').textContent = A().level();
-    $('#tb-name').textContent = A().guest ? 'Log in' : p.username;
+    $('#tb-name').textContent = A().admin ? '🛡️ Admin' : A().guest ? 'Log in' : p.username;
     TR.drawPreview($('#tb-avatar'), p.skin, p.hat);
     $('#tb-sound').textContent = TR.sfx.muted ? '🔇' : '🔊';
   };
@@ -48,6 +55,18 @@
     const storage = A().mode === 'local' ? '<br><small>Accounts are saved on this device (cloud accounts turn on when the site runs on Netlify with its API).</small>' : '';
     $('#home-hint').innerHTML = hint + storage;
     const l = $('#home-login'); if (l) l.onclick = (e) => { e.preventDefault(); UI.openAuth('login'); };
+    A().announcement().then((t) => { const el = $('#home-announce'); el.textContent = t ? '📢 ' + t : ''; el.classList.toggle('hidden', !t); });
+  };
+  // an admin changed my account: say so once
+  UI.showGift = function () {
+    const g = A().gift; if (!g || A().admin) return;
+    A().gift = null;
+    const bits = [];
+    if (g.reset) bits.push('your progress was reset');
+    if (g.coins > 0) bits.push(`+${g.coins.toLocaleString()} coins`); else if (g.coins < 0) bits.push(`${g.coins.toLocaleString()} coins`);
+    if (g.xp > 0) bits.push(`+${g.xp.toLocaleString()} XP`); else if (g.xp < 0) bits.push(`${g.xp.toLocaleString()} XP`);
+    if (g.items) bits.push('new items unlocked');
+    if (bits.length) { UI.toast('🎁 From the admin: ' + bits.join(' · '), 4500); TR.sfx.play('buy'); }
   };
 
   // ---------- map thumbnails ----------
@@ -113,7 +132,7 @@
         row.appendChild(cv);
         const n = document.createElement('div'); n.style.flex = '1'; n.innerHTML = `<b>${TR.esc(P().username)}</b> <small style="color:var(--muted)">(you)</small>`; row.appendChild(n);
       } else {
-        const ps = i === 1 ? s.p2 : s.p3;
+        const ps = localPs(i);
         TR.drawPreview(cv, ps.skin, 'none');
         cv.title = 'Click to change colour'; cv.style.cursor = 'pointer';
         cv.onclick = () => { const free = TR.SKINS.filter((k) => k.price === 0); const idx = free.findIndex((k) => k.id === ps.skin); ps.skin = free[(idx + 1) % free.length].id; UI.renderSetup(); };
@@ -124,7 +143,7 @@
       const k = document.createElement('span'); k.className = 'keys'; k.textContent = keys + (i === 0 && s.locals === 1 ? ' / arrows' : '') + ` · power: ${TR.input.keyName(B[i].power)}`;
       row.appendChild(k);
       if (i === 0) row.appendChild(UI.powerButton(P().power, (id) => { TR.account.setPower(id); UI.renderSetup(); }, 'You'));
-      else { const ps = i === 1 ? s.p2 : s.p3; row.appendChild(UI.powerButton(ps.power || 'double', (id) => { ps.power = id; TR.store.set('setup', s); UI.renderSetup(); }, ps.name)); }
+      else { const ps = localPs(i); row.appendChild(UI.powerButton(ps.power || 'double', (id) => { ps.power = id; TR.store.set('setup', s); UI.renderSetup(); }, ps.name)); }
       list.appendChild(row);
     }
     const total = s.locals + s.bots;
@@ -134,6 +153,7 @@
       note = `Freeze Tag: Red tags Blue to freeze them; a Blue teammate's touch unfreezes. Red wins by freezing everyone, Blue wins when time runs out. ${need > total ? `${need - total} extra bot${need - total > 1 ? 's' : ''} will join. ` : ''}Teams: ${reds} Red taggers vs ${need - reds} Blue runners.`;
     } else if (total < 2) note = 'You need at least 2 players — 1 bot will join.';
     else note = `${total} players. ${s.locals > 1 ? 'Everyone shares one big screen — the camera zooms out as you spread apart.' : ''}`;
+    if (s.diff === 'impossible' && s.bots > 0) note += ' 💀 Impossible bots are faster than you, team up against you and dodge tags with a lightning reflex. Almost nobody wins!';
     $('#setup-note').textContent = note;
     $('#setup-start').onclick = () => { TR.store.set('setup', s); TR.app.startLocal(s); };
   };
@@ -157,6 +177,9 @@
       else if (shopTab === 'hats') TR.drawPreview(cv, p.skin, item.id);
       else drawTrailIcon(cv, item.id);
       b.appendChild(cv);
+      const rar = TR.rarity(item.price);
+      if (item.price > 0) b.insertAdjacentHTML('beforeend', `<span class="rar" style="background:${rar.col}">${rar.name}</span>`);
+      if (item.price >= 4500) b.classList.add('mythic'); else if (item.price >= 2000) b.classList.add('legend');
       b.insertAdjacentHTML('beforeend', `<div class="nm">${TR.esc(item.name)}</div><div class="pr">${owned ? 'Owned' : `<span class="coin-icon"></span>${item.price.toLocaleString()}`}</div>`);
       b.onclick = () => { shopSel = item; UI.renderShop(); TR.sfx.play('click'); };
       grid.appendChild(b);
@@ -177,10 +200,16 @@
       UI.renderShop();
     };
   };
+  // keep the moving skins and hats moving in the shop grid
+  function animateShopGrid() {
+    if (shopTab === 'trails') return;
+    const list = shopTab === 'skins' ? TR.SKINS : TR.HATS;
+    $$('#shop-grid .item canvas').forEach((cv, i) => { const it = list[i]; if (!it) return; if (shopTab === 'skins') TR.drawPreview(cv, it.id, 'none'); else TR.drawPreview(cv, P().skin, it.id); });
+  }
   function drawTrailIcon(cv, id) {
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    const cols = { none: ['#555'], dust: ['#d8cbb0'], sparkle: ['#fff7a8'], bubbles: ['#a0dcff'], hearts: ['#ff5d8f'], notes: ['#c77dff'], fire: ['#ff7a1a', '#ffd23f'], stars: ['#ffe066'], lightning: ['#9fe8ff'], rainbow: ['#ff4757', '#ffa502', '#ffd23f', '#2ed573', '#2e86de', '#a55eea'] }[id] || ['#fff'];
-    const sym = { hearts: '♥', notes: '♪', stars: '★', sparkle: '✦', lightning: '⚡', bubbles: '○' }[id];
+    const cols = { none: ['#555'], dust: ['#d8cbb0'], sparkle: ['#fff7a8'], bubbles: ['#a0dcff'], hearts: ['#ff5d8f'], notes: ['#c77dff'], fire: ['#ff7a1a', '#ffd23f'], stars: ['#ffe066'], lightning: ['#9fe8ff'], rainbow: ['#ff4757', '#ffa502', '#ffd23f', '#2ed573', '#2e86de', '#a55eea'], snow: ['#e6f7ff'], petals: ['#ffb7d5', '#ffffff'], slime: ['#7dff3a', '#3ccf00'], cash: ['#ffd84a', '#5be37d'], cosmic: ['#9b6bff', '#5f8bff', '#ff7ae6'] }[id] || ['#fff'];
+    const sym = { hearts: '♥', notes: '♪', stars: '★', sparkle: '✦', lightning: '⚡', bubbles: '○', snow: '❄', petals: '✿', cash: '$', cosmic: '✦' }[id];
     if (id === 'none') { g.strokeStyle = '#888'; g.lineWidth = 8; g.beginPath(); g.arc(80, 80, 40, 0, 6.3); g.moveTo(52, 108); g.lineTo(108, 52); g.stroke(); return; }
     for (let i = 0; i < 9; i++) {
       const x = 20 + i * 14, y = 80 + Math.sin(i * 0.9) * 22, s = 4 + i * 2;
@@ -256,28 +285,54 @@
   };
 
   // ---------- settings / controls ----------
-  UI.renderSettings = function () {
-    const tbl = $('#controls-table'); tbl.innerHTML = '';
-    const B = TR.input.bindings;
+  // the controls table (used on the Controls screen and in the pause menu)
+  UI.renderControls = function (tbl, onChange) {
+    tbl.innerHTML = '';
+    const I = TR.input, B = I.bindings;
     tbl.insertAdjacentHTML('beforeend', '<div></div><div class="hd">Jump / Up</div><div class="hd">Left</div><div class="hd">Right</div><div class="hd">Dash</div><div class="hd">Power</div><div></div>');
     B.forEach((b, i) => {
-      tbl.insertAdjacentHTML('beforeend', `<div class="pl">Player ${i + 1}</div>` + ['up', 'left', 'right', 'dash', 'power'].map((k) => `<div class="key">${TR.input.keyName(b[k])}</div>`).join(''));
+      tbl.insertAdjacentHTML('beforeend', `<div class="pl">Player ${i + 1}</div>` + ['up', 'left', 'right', 'dash', 'power'].map((k) => `<div class="key">${I.keyName(b[k])}</div>`).join(''));
       const btn = document.createElement('button'); btn.className = 'btn small chg'; btn.textContent = 'Change';
-      btn.onclick = () => UI.rebind(i);
+      btn.onclick = () => UI.rebind(i, onChange);
       tbl.appendChild(btn);
+      // one-click key sets: W A D, I J L, Arrows, T F H (if another player has them, you swap)
+      const pr = document.createElement('div'); pr.className = 'presets';
+      pr.insertAdjacentHTML('beforeend', '<span>Switch to:</span>');
+      const cur = I.presetOf(i);
+      for (const p of I.PRESETS) {
+        const pb = document.createElement('button'); pb.className = 'preset' + (cur === p.id ? ' on' : ''); pb.textContent = p.name;
+        pb.onclick = () => {
+          if (cur === p.id) return;
+          const other = I.usePreset(i, p.id); TR.sfx.play('click');
+          UI.toast(other >= 0 ? `Player ${i + 1} now uses ${p.name} (swapped with Player ${other + 1})` : `Player ${i + 1} now uses ${p.name}`);
+          onChange();
+        };
+        pr.appendChild(pb);
+      }
+      tbl.appendChild(pr);
     });
+  };
+  UI.renderSettings = function () {
+    UI.renderControls($('#controls-table'), UI.renderSettings);
     $('#controls-reset').onclick = () => { TR.input.reset(); UI.renderSettings(); UI.toast('Controls reset'); };
     const vol = $('#set-volume'); vol.value = TR.sfx.volume; vol.oninput = () => TR.sfx.setVolume(+vol.value);
     const mus = $('#set-music'); mus.checked = !TR.sfx.musicMuted; mus.onchange = () => TR.sfx.setMusicMuted(!mus.checked);
   };
-  UI.rebind = function (slot) {
+  // Settings inside the pause menu (during a match)
+  UI.renderPauseSettings = function () {
+    const redo = () => { UI.renderPauseSettings(); if (TR.app.refreshKeys) TR.app.refreshKeys(); };
+    UI.renderControls($('#pause-controls'), redo);
+    const vol = $('#pause-volume'); vol.value = TR.sfx.volume; vol.oninput = () => TR.sfx.setVolume(+vol.value);
+    const mus = $('#pause-music'); mus.checked = !TR.sfx.musicMuted; mus.onchange = () => TR.sfx.setMusicMuted(!mus.checked);
+  };
+  UI.rebind = function (slot, onDone) {
     const steps = [['up', 'JUMP / UP'], ['left', 'LEFT'], ['right', 'RIGHT'], ['dash', 'DASH (optional — Esc to keep)'], ['power', 'POWER (Esc to keep)']];
     const nb = Object.assign({}, TR.input.bindings[slot]);
     let i = 0;
     const modal = $('#modal-key');
     const ask = () => {
       if (i >= steps.length) {
-        TR.input.bindings[slot] = nb; TR.input.save(); modal.classList.add('hidden'); UI.renderSettings(); UI.toast(`Player ${slot + 1} controls saved`); return;
+        TR.input.bindings[slot] = nb; TR.input.save(); modal.classList.add('hidden'); (onDone || UI.renderSettings)(); UI.toast(`Player ${slot + 1} controls saved`); return;
       }
       $('#key-title').textContent = `Player ${slot + 1}: press a key for ${steps[i][1]}`;
       $('#key-sub').textContent = `Step ${i + 1} of ${steps.length}`;
@@ -291,6 +346,60 @@
     };
     ask();
   };
+
+  // ---------- admin ----------
+  let adminRows = [];
+  UI.renderAdmin = async function () {
+    const cloud = A().mode === 'cloud';
+    $('#admin-where').textContent = cloud ? 'You are changing the real accounts of every player on this site.' : 'This copy of the game has no account server, so you can only change accounts saved on this device.';
+    $('#admin-logout').onclick = () => { A().logout(); UI.toast('Logged out of admin'); UI.go('home'); };
+    $('#admin-reload').onclick = () => UI.renderAdmin();
+    $('#admin-find').oninput = () => drawAdminList();
+    $('#admin-all-go').onclick = async () => {
+      const n = Math.floor(+$('#admin-all-amt').value || 0); if (!n) return;
+      if (!confirm(`Give ${n.toLocaleString()} coins to EVERY player?`)) return;
+      try { const r = await TR.admin.giveAll(n); UI.toast(`Gave ${n.toLocaleString()} coins to ${r.count} players`); UI.renderAdmin(); } catch (e) { UI.toast('⚠️ ' + e.message); }
+    };
+    A().announcement().then((t) => { $('#admin-ann').value = t; });
+    $('#admin-ann-go').onclick = async () => { try { await TR.admin.announce($('#admin-ann').value); UI.toast('Announcement posted'); } catch (e) { UI.toast('⚠️ ' + e.message); } };
+    $('#admin-ann-clear').onclick = async () => { $('#admin-ann').value = ''; try { await TR.admin.announce(''); UI.toast('Announcement removed'); } catch (e) { UI.toast('⚠️ ' + e.message); } };
+    $('#admin-list').innerHTML = '<p class="note">Loading players…</p>';
+    try { adminRows = await TR.admin.players(); } catch (e) { $('#admin-list').innerHTML = `<p class="error">${TR.esc(e.message)}</p>`; return; }
+    drawAdminList();
+  };
+  function drawAdminList() {
+    const box = $('#admin-list'); box.innerHTML = '';
+    const q = $('#admin-find').value.trim().toLowerCase();
+    const rows = adminRows.filter((r) => !q || r.username.toLowerCase().includes(q)).sort((a, b) => a.username.localeCompare(b.username));
+    if (!rows.length) { box.innerHTML = `<p class="note">${adminRows.length ? 'No player matches that name.' : 'No player accounts yet.'}</p>`; return; }
+    for (const r of rows) {
+      const d = document.createElement('div'); d.className = 'admin-row';
+      const cv = document.createElement('canvas'); cv.width = 72; cv.height = 72; TR.drawPreview(cv, r.skin, r.hat);
+      d.appendChild(cv);
+      d.insertAdjacentHTML('beforeend', `<div class="who"><b>${TR.esc(r.username)}</b><small>Lv ${r.level} · ${r.wins} wins · ${r.games} games · ${r.items} items</small></div><div class="bal"><span class="coin-icon"></span>${(r.coins || 0).toLocaleString()}</div>`);
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const amt = document.createElement('input'); amt.type = 'number'; amt.value = 500; amt.step = 50; amt.title = 'Amount';
+      acts.appendChild(amt);
+      const run = async (action, amount, msg, ask) => {
+        if (ask && !confirm(ask)) return;
+        try {
+          const res = await TR.admin.edit(r.username, action, amount);
+          if (res.deleted) adminRows = adminRows.filter((x) => x !== r); else if (res.player) Object.assign(r, res.player);
+          UI.toast(msg); drawAdminList();
+        } catch (e) { UI.toast('⚠️ ' + e.message); }
+      };
+      const mk = (txt, cls, fn, title) => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = txt; b.title = title || ''; b.onclick = fn; acts.appendChild(b); };
+      const n = () => Math.abs(Math.floor(+amt.value || 0));
+      mk('+ Coins', 'gold', () => n() && run('coins', n(), `Gave ${n().toLocaleString()} coins to ${r.username}`), 'Give this many coins');
+      mk('− Coins', '', () => n() && run('coins', -n(), `Took ${n().toLocaleString()} coins from ${r.username}`), 'Take this many coins away');
+      mk('+ XP', 'online', () => n() && run('xp', n(), `Gave ${n().toLocaleString()} XP to ${r.username}`), 'Give this much XP (levels them up)');
+      mk('🔓 Unlock all', 'play', () => run('unlock', 0, `Unlocked every item for ${r.username}`), 'Give them every skin, hat and trail');
+      mk('↺ Reset', '', () => run('reset', 0, `Reset ${r.username}`, `Reset ${r.username}? Their coins, items, level and stats go back to the start.`), 'Start their progress over');
+      mk('🗑 Delete', 'danger', () => run('delete', 0, `Deleted ${r.username}`, `Delete the account ${r.username}? This can't be undone.`), 'Delete this account');
+      d.appendChild(acts);
+      box.appendChild(d);
+    }
+  }
 
   // ---------- auth ----------
   let authMode = 'login';
@@ -319,8 +428,8 @@
       try {
         if (authMode === 'login') await A().login(u, pw); else await A().register(u, pw);
         $('#modal-auth').classList.add('hidden'); $('#auth-pass').value = '';
-        UI.toast(authMode === 'login' ? `Welcome back, ${P().username}!` : `Account created — welcome, ${P().username}!`);
-        if (UI.screen) UI.go(UI.screen);
+        if (A().admin) { UI.toast('🛡️ Logged in as admin'); UI.go('admin'); }
+        else { UI.toast(authMode === 'login' ? `Welcome back, ${P().username}!` : `Account created — welcome, ${P().username}!`); UI.showGift(); if (UI.screen) UI.go(UI.screen); }
       } catch (err) { $('#auth-error').textContent = err.message; }
       $('#auth-submit').disabled = false;
     };
@@ -419,11 +528,13 @@
 
   UI.init = function () {
     $$('[data-go]').forEach((b) => (b.onclick = () => UI.go(b.dataset.go)));
-    $('#tb-user').onclick = () => (A().guest ? UI.openAuth('login') : UI.go('profile'));
+    $('#tb-user').onclick = () => (A().admin ? UI.go('admin') : A().guest ? UI.openAuth('login') : UI.go('profile'));
     $('#tb-sound').onclick = () => { TR.sfx.setMuted(!TR.sfx.muted); UI.refreshTop(); };
     wireAuth();
-    A().onChange(() => { UI.refreshTop(); if (UI.screen === 'home') UI.renderHome(); });
+    A().onChange(() => { UI.refreshTop(); if (UI.screen === 'home') UI.renderHome(); if (A().gift && !document.body.classList.contains('in-game')) UI.showGift(); });
+    // check now and then for coins an admin sent (while on the menus)
+    setInterval(() => { if (!document.body.classList.contains('in-game') && !A().admin) A().refresh(); }, 60 * 1000);
     // keep the little avatars animated
-    setInterval(() => { if (!document.body.classList.contains('in-game')) { UI.refreshTop(); if (UI.screen === 'shop') TR.drawPreview($('#shop-preview'), shopTab === 'skins' && shopSel ? shopSel.id : P().skin, shopTab === 'hats' && shopSel ? shopSel.id : P().hat); } }, 120);
+    setInterval(() => { if (!document.body.classList.contains('in-game')) { UI.refreshTop(); if (UI.screen === 'shop') { TR.drawPreview($('#shop-preview'), shopTab === 'skins' && shopSel ? shopSel.id : P().skin, shopTab === 'hats' && shopSel ? shopSel.id : P().hat); animateShopGrid(); } } }, 120);
   };
 })();

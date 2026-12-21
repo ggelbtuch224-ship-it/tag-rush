@@ -48,6 +48,8 @@
       this.map = TR.mapById(cfg.mapId);
       this.world = new TR.World(this.map);
       this.nav = TR.Nav.get(this.map);
+      if ((cfg.roster || []).some((r) => r.kind === 'bot')) TR.Nav.get(this.map, { speed: cfg.mode === 'freeze' ? 1.08 : 1.07, jump: 1, grav: 1 });
+      if ((cfg.roster || []).some((r) => r.kind === 'bot' && r.level === 'impossible')) for (const k of [1, 1.07, 1.08]) { const sp = k * TR.BOT_LEVELS.impossible.boost; TR.Nav.get(this.map, { speed: sp, jump: TR.BOT_LEVELS.impossible.jboost, grav: 1, acc: sp * sp }); }
       this.mode = cfg.mode || 'classic';
       this.rng = TR.rng(cfg.seed || 12345);
       this.tick = 0;
@@ -141,7 +143,9 @@
       return r;
     }
     mods(p) {
-      return { speed: (p.fx.speed ? 1.4 : 1) * (this.mode !== 'freeze' ? (p.it ? 1.07 : 1) : p.team === 'blue' ? 1.08 : 1), jump: p.fx.jump ? 1.28 : 1, grav: p.fx.feather ? 0.55 : 1, doubleJump: !!p.fx.double };
+      const m = { speed: (p.kind === 'bot' && p.level === 'impossible' ? TR.BOT_LEVELS.impossible.boost : 1) * (p.fx.speed ? 1.4 : 1) * (this.mode !== 'freeze' ? (p.it ? 1.07 : 1) : p.team === 'blue' ? 1.08 : 1), jump: (p.kind === 'bot' && p.level === 'impossible' ? TR.BOT_LEVELS.impossible.jboost : 1) * (p.fx.jump ? 1.28 : 1), grav: p.fx.feather ? 0.55 : 1, doubleJump: !!p.fx.double };
+      if (p.kind === 'bot' && p.level === 'impossible') m.acc = Math.max(1, m.speed * m.speed); // short run-ups even when super fast
+      return m;
     }
 
     // ---------------- main tick ----------------
@@ -245,6 +249,17 @@
       }
     }
     // touching, and for an online chaser also what they SAW on their screen a moment ago (fair tags with lag)
+    // Impossible bots: a lightning reflex dashes them out of reach of a tag, then it needs to recharge
+    dodge(b, a) {
+      let dir = Math.sign(b.x - a.x) || (b.facing || 1);
+      if (!this.world.boxFree(b.x + dir * 48, b.y, b.w, b.h - 4)) dir = -dir;
+      b.dashT = TR.PHYS.DASH_TIME * 1.6; b.dashDir = dir; b.facing = dir; b.dashCd = 0;
+      if (!b.onGround) b.vy = Math.min(b.vy, -320);
+      b.immuneT = Math.max(b.immuneT, 0.35);
+      b.dodgeCd = TR.BOT_LEVELS.impossible.reflex;
+      this.emit({ t: 'dash', id: b.id, x: b.x + b.w / 2, y: b.y + b.h, big: true });
+      this.emit({ t: 'feed', text: `${b.name} dodged! (reflex recharging)`, color: '#ff4d6d' });
+    }
     touch(a, b, m) {
       if (this.overlap(a, b, m)) return true;
       if (a.owned && a.lagT > 0 && this.past.length) {
@@ -267,6 +282,7 @@
       if (p.stunT > 0) p.stunT -= DT;
       if (p.dizzyT > 0) p.dizzyT -= DT;
       if (p.immuneT > 0) p.immuneT -= DT;
+      if (p.dodgeCd > 0) p.dodgeCd -= DT;
       if (p.warpCd > 0) p.warpCd -= DT;
       if (p.powerCd > 0 && this.phase === 'play') p.powerCd -= DT;
       // instant comebacks: you can tag back the moment you've separated from the person who tagged you
@@ -304,6 +320,7 @@
       } else p.frozenT = 0;
       p.phase = !!p.fx.ghost; // ghost: walk through walls
       const ev = TR.stepActor(this.world, p, inp, DT, this.mods(p));
+      if (p.kind === 'bot' && p.level === 'impossible' && p.dashCd > TR.BOT_LEVELS.impossible.dashCd) p.dashCd = TR.BOT_LEVELS.impossible.dashCd; // recharges its dash much faster
       if (ev) {
         const cx = p.x + p.w / 2, by = p.y + p.h;
         if (ev === 'land') { p.squash = 0.12; this.emit({ t: 'land', id: p.id, x: cx, y: by }); }
@@ -361,6 +378,7 @@
             if (a === b || !b.alive || b.warp) continue;
             if (a.team === 'red' && b.team === 'blue' && !b.frozen && b.immuneT <= 0 && !a.frozen && !a.fx.ghost && !b.fx.ghost && this.touch(a, b, 3)) {
               if (b.fx.shield) { this.breakShield(b, a); continue; }
+              if (b.kind === 'bot' && b.level === 'impossible' && !(b.dodgeCd > 0)) { this.dodge(b, a); continue; }
               b.frozen = true; b.vx = 0; a.freezes++;
               this.emit({ t: 'freeze', id: b.id, by: a.id, x: b.x + b.w / 2, y: b.y + b.h / 2 });
               this.emit({ t: 'feed', text: `${a.name} froze ${b.name}`, color: '#7fd7ff' });
@@ -379,10 +397,13 @@
         if (!a.it || !a.alive || a.dizzyT > 0 || a.stunT > 0 || a.warp || a.fx.ghost) continue;
         for (const b of ps) {
           if (b === a || b.it || !b.alive || b.warp || b.immuneT > 0 || b.fx.ghost || a.noTag[b.id]) continue;
-          if (!this.touch(a, b, 3)) continue;
+          if (a.level === 'impossible' && b.level === 'impossible' && a.kind === 'bot' && b.kind === 'bot' && this.mode !== 'freeze' && ps.some((h) => h.isHuman && h.alive)) continue; // Impossible bots are a team
+          if (!this.touch(a, b, a.kind === 'bot' && a.level === 'impossible' ? TR.BOT_LEVELS.impossible.reach : 3)) continue;
           if (b.fx.shield) { this.breakShield(b, a); continue; }
+          if (b.kind === 'bot' && b.level === 'impossible' && !(b.dodgeCd > 0)) { this.dodge(b, a); continue; }
           a.it = false; b.it = true; a.tags++;
-          b.noTag[a.id] = 2; // only until they stop touching (see updatePlayer)
+          b.noTag[a.id] = b.kind === 'bot' && b.level === 'impossible' ? 0.4 : 2; // only until they stop touching (see updatePlayer)
+          if (a.kind === 'bot' && a.level === 'impossible') a.immuneT = Math.max(a.immuneT, TR.BOT_LEVELS.impossible.noBack); // no tag-backs: it gets away
           this.emit({ t: 'tag', a: a.id, b: b.id, x: (a.x + b.x) / 2 + b.w / 2, y: (a.y + b.y) / 2 + b.h / 2 });
           this.emit({ t: 'feed', text: `${a.name} tagged ${b.name}!`, color: '#ff6b6b' });
           return;
@@ -510,7 +531,7 @@
     // when a bot fires its power: chasers when a target is close, runners when the chaser is close
     botWantsPower(p) {
       if (p.powerCd > 0) return 0;
-      const lv = { easy: 0.25, medium: 0.6, hard: 0.9, extreme: 1 }[p.level] || 0.6;
+      const lv = { easy: 0.25, medium: 0.6, hard: 0.9, extreme: 1, impossible: 3 }[p.level] || 0.6;
       if (this.rng() > lv * DT * 6) return 0; // a little reaction delay
       const foes = this.enemiesOf(p); if (!foes.length) return 0;
       let d = 1e9, o = null; for (const f of foes) { const dd = Math.hypot(f.x - p.x, f.y - p.y); if (dd < d) { d = dd; o = f; } }

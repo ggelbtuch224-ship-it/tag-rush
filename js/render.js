@@ -479,6 +479,11 @@
           case 'stars': this.addPart(Object.assign(base, { life: 0.7, max: 0.7, size: 5, col: '#ffe066', type: 'star' })); break;
           case 'lightning': this.addPart(Object.assign(base, { life: 0.25, max: 0.25, size: 3, col: '#9fe8ff', type: 'zap' })); break;
           case 'rainbow': this.addPart(Object.assign(base, { life: 0.6, max: 0.6, size: 6, col: `hsl(${(this.time * 300) % 360},100%,65%)`, vx: 0, vy: 0 })); break;
+          case 'snow': this.addPart(Object.assign(base, { life: 1.0, max: 1.0, size: 11, col: '#e6f7ff', text: '❄', vy: 25 })); break;
+          case 'petals': this.addPart(Object.assign(base, { life: 1.0, max: 1.0, size: 11, col: Math.random() < 0.5 ? '#ffb7d5' : '#ffffff', text: '✿', vy: 20, vx: (Math.random() - 0.5) * 40 })); break;
+          case 'slime': this.addPart(Object.assign(base, { life: 0.6, max: 0.6, size: 4 + Math.random() * 3, col: Math.random() < 0.5 ? '#7dff3a' : '#3ccf00', vy: 0, g: 600 })); break;
+          case 'cash': this.addPart(Object.assign(base, { life: 0.9, max: 0.9, size: 12, col: Math.random() < 0.5 ? '#ffd84a' : '#5be37d', text: Math.random() < 0.5 ? '$' : '●', vy: -60 })); break;
+          case 'cosmic': this.addPart(Object.assign(base, { life: 0.8, max: 0.8, size: 4 + Math.random() * 3, col: `hsl(${250 + Math.random() * 80},100%,${65 + Math.random() * 20}%)`, type: 'star', vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50 })); break;
         }
       }
       // weather

@@ -23,7 +23,15 @@
     } catch (e) { return String(TR.hash(text)) + String(TR.hash(text + '#')); }
   }
 
+  // The admin account (it can't play; it manages players). Only a hash of the password is kept here.
+  const ADMIN = 'ggelbtuch224';
+  const ADMIN_LOCAL = 'a922f68fa0548d165834f50e3a6536eb231569ce9ba06ac1ba29aa4e0f4a0535';
+  const isAdminName = (u) => String(u || '').trim().toLowerCase() === ADMIN;
+  TR.isAdminName = isAdminName;
+
   const Acc = (TR.account = {
+    admin: false,
+    gift: null,
     mode: 'checking', // 'cloud' | 'local'
     token: TR.store.get('token', null),
     profile: null,
@@ -40,13 +48,19 @@
       } catch (e) { this.mode = 'local'; }
       // restore session
       if (this.mode === 'cloud' && this.token) {
-        try { const p = await this.api('me'); this.profile = fix(p.profile); this.guest = false; } catch (e) { this.token = null; TR.store.del('token'); }
+        try {
+          const p = await this.api('me');
+          if (p.admin) this.admin = true;
+          else { this.profile = fix(p.profile); this.guest = false; this.gift = p.gift || null; }
+        } catch (e) { this.token = null; TR.store.del('token'); }
       } else if (this.mode === 'local') {
         const who = TR.store.get('session', null);
+        if (who === '#admin') this.admin = true;
         const db = TR.store.get('accounts', {});
         if (who && db[who]) { this.profile = fix(db[who].profile); this.guest = false; }
       }
       if (!this.profile) { this.profile = fix(TR.store.get('guest', null) || newProfile('Guest' + Math.floor(Math.random() * 9000 + 1000))); this.guest = true; }
+      if (this.admin) { this.profile = fix(newProfile('Admin')); this.guest = false; this.changed(); return; }
       this.daily();
       this.changed();
     },
@@ -64,6 +78,7 @@
     async register(username, password) {
       username = (username || '').trim();
       if (!this.validName(username)) throw new Error('Username: 3-16 letters, numbers or _');
+      if (isAdminName(username)) throw new Error('That username is taken');
       if (!password || password.length < 4) throw new Error('Password must be at least 4 characters');
       // carry guest progress into the new account
       const start = this.guest ? Object.assign(newProfile(username), this.profile, { username }) : newProfile(username);
@@ -83,6 +98,13 @@
     },
     async login(username, password) {
       username = (username || '').trim();
+      if (isAdminName(username)) {
+        if (this.mode === 'cloud') { const j = await this.api('login', { username, password }); this.token = j.token; TR.store.set('token', j.token); }
+        else { if ((await sha('tagrush-admin-7f3c:' + password)) !== ADMIN_LOCAL) throw new Error('Wrong password'); TR.store.set('session', '#admin'); }
+        if (this.guest) TR.store.set('guest', this.profile);
+        this.admin = true; this.guest = false; this.profile = fix(newProfile('Admin'));
+        this.changed(); return;
+      }
       if (this.mode === 'cloud') {
         const j = await this.api('login', { username, password });
         this.token = j.token; TR.store.set('token', j.token); this.profile = fix(j.profile);
@@ -97,15 +119,30 @@
     },
     logout() {
       if (this.mode === 'cloud' && this.token) this.api('logout', {}).catch(() => {});
-      this.token = null; TR.store.del('token'); TR.store.del('session');
+      this.token = null; TR.store.del('token'); TR.store.del('session'); this.admin = false;
       this.profile = fix(TR.store.get('guest', null) || newProfile('Guest' + Math.floor(Math.random() * 9000 + 1000)));
       this.guest = true; this.changed();
     },
     async save() {
       const p = this.profile;
+      if (this.admin) return;
       if (this.guest) { TR.store.set('guest', p); return; }
-      if (this.mode === 'cloud') { try { await this.api('save', { profile: p }); } catch (e) { console.warn('save failed', e); } }
+      if (this.mode === 'cloud') {
+        try {
+          const j = await this.api('save', { profile: p });
+          if (j && j.profile) { Object.assign(this.profile, fix(j.profile)); this.gift = j.gift; this.changed(); }
+        } catch (e) { console.warn('save failed', e); }
+      }
       else { const db = TR.store.get('accounts', {}); if (db[p.username]) { db[p.username].profile = p; TR.store.set('accounts', db); } }
+    },
+    // ask the server for the latest copy of my account (an admin may have given me coins)
+    async refresh() {
+      if (this.admin || this.guest || this.mode !== 'cloud') return;
+      try { const j = await this.api('me'); if (j.profile) { Object.assign(this.profile, fix(j.profile)); if (j.gift) this.gift = j.gift; this.changed(); } } catch (e) { /* offline */ }
+    },
+    async announcement() {
+      if (this.mode === 'cloud') { try { return (await this.api('announce')).text || ''; } catch (e) { return ''; } }
+      return TR.store.get('announce', '');
     },
     daily() {
       const today = new Date().toISOString().slice(0, 10);
@@ -152,6 +189,52 @@
       return list.map(summary);
     },
   });
+
+  // ---------- admin commands ----------
+  // Cloud (Netlify): changes every player's account on the server.
+  // This device only (GitHub Pages / no server): changes the accounts saved in this browser.
+  const allItems = () => ({ skins: TR.SKINS.map((x) => x.id), hats: TR.HATS.map((x) => x.id), trails: TR.TRAILS.map((x) => x.id) });
+  function localEdit(p, ch) {
+    if (ch.reset) { const n = newProfile(p.username); n.created = p.created; n.lastDaily = p.lastDaily; p = n; }
+    if (ch.coins) p.coins = Math.max(0, p.coins + ch.coins);
+    if (ch.xp) p.xp = Math.max(0, p.xp + ch.xp);
+    if (ch.items) for (const k of ['skins', 'hats', 'trails']) for (const id of ch.items[k]) if (!p.owned[k].includes(id)) p.owned[k].push(id);
+    return fix(p);
+  }
+  const row = (p) => ({ username: p.username, coins: p.coins, xp: p.xp, level: TR.levelOf(p.xp), wins: p.stats.wins, games: p.stats.games, items: p.owned.skins.length + p.owned.hats.length + p.owned.trails.length, skin: p.skin, hat: p.hat });
+  TR.admin = {
+    async players() {
+      if (Acc.mode === 'cloud') return (await Acc.api('admin/players')).players || [];
+      const db = TR.store.get('accounts', {});
+      return Object.values(db).map((a) => row(fix(a.profile)));
+    },
+    // action: 'coins' | 'xp' (amount can be negative), 'unlock', 'reset', 'delete'
+    async edit(username, action, amount) {
+      const body = { username, action, amount };
+      if (action === 'unlock') body.items = allItems();
+      if (Acc.mode === 'cloud') return Acc.api('admin/edit', body);
+      const db = TR.store.get('accounts', {});
+      const key = Object.keys(db).find((k) => k.toLowerCase() === String(username).toLowerCase());
+      if (!key) throw new Error('No such player');
+      if (action === 'delete') { delete db[key]; TR.store.set('accounts', db); return { ok: true, deleted: true }; }
+      const ch = action === 'coins' ? { coins: amount | 0 } : action === 'xp' ? { xp: amount | 0 } : action === 'unlock' ? { items: body.items } : action === 'reset' ? { reset: true } : null;
+      if (!ch) throw new Error('Unknown command');
+      db[key].profile = localEdit(fix(db[key].profile), ch); TR.store.set('accounts', db);
+      return { ok: true, player: row(db[key].profile) };
+    },
+    async giveAll(coins) {
+      if (Acc.mode === 'cloud') return Acc.api('admin/giveall', { coins });
+      const db = TR.store.get('accounts', {});
+      for (const k in db) db[k].profile = localEdit(fix(db[k].profile), { coins });
+      TR.store.set('accounts', db);
+      return { ok: true, count: Object.keys(db).length };
+    },
+    async announce(text) {
+      text = String(text || '').slice(0, 200);
+      if (Acc.mode === 'cloud') return Acc.api('admin/announce', { text });
+      TR.store.set('announce', text); return { ok: true, text };
+    },
+  };
   function summary(p) { return { username: p.username, wins: p.stats.wins, games: p.stats.games, coins: p.stats.coinsEarned, tags: p.stats.tags, xp: p.xp, level: TR.levelOf(p.xp), skin: p.skin, hat: p.hat }; }
   function fix(p) {
     const base = newProfile(p && p.username ? p.username : 'Guest');
