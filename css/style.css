@@ -224,3 +224,44 @@ h3 { font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var
   #topbar .chip.level { display: none; }
   .logo-small { font-size: 20px; }
 }
+
+/* ---- key sets (Settings + pause menu) ---- */
+.controls-table .presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+.controls-table .preset { border: 2px solid var(--line); background: #151a40; color: #fff; border-radius: 999px; padding: 4px 12px; font: 600 13px Fredoka, system-ui, sans-serif; cursor: pointer; }
+.controls-table .preset:hover { border-color: #7aa2ff; }
+.controls-table .preset.on { background: #2ed573; border-color: #2ed573; color: #08341a; }
+#modal-pause .panel.set-open { width: min(780px, 96vw); max-height: 92vh; overflow-y: auto; text-align: left; }
+#pause-main .btn, #pause-set .btn.big { display: block; width: 100%; margin: 10px 0; }
+#pause-set h3 { margin-top: 10px; }
+/* ---- announcement ---- */
+.announce { margin: 14px auto 0; max-width: 560px; background: rgba(255, 224, 102, 0.14); border: 2px solid #ffe066; color: #fff3b8; border-radius: 14px; padding: 10px 16px; font-weight: 600; }
+/* ---- admin ---- */
+body.admin-mode #topbar .coins, body.admin-mode #topbar .level { display: none; }
+.admin-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 14px; }
+.admin-box { background: rgba(255,255,255,0.04); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.admin-box h3 { margin: 0 0 8px; font-size: 16px; }
+.admin-box input, .admin-search input, .admin-row input { background: #151a40; border: 2px solid var(--line); color: #fff; border-radius: 10px; padding: 8px 10px; font: 600 15px Fredoka, system-ui, sans-serif; }
+.admin-box input[type=number] { width: 110px; }
+#admin-ann { flex: 1; min-width: 160px; }
+.admin-search { margin-bottom: 10px; }
+.admin-search input { flex: 1; }
+.admin-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
+.admin-row { display: grid; grid-template-columns: 48px 1fr auto; grid-template-areas: "av who bal" "acts acts acts"; gap: 4px 12px; align-items: center; background: rgba(255,255,255,0.04); border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+.admin-row canvas { grid-area: av; width: 48px; height: 48px; }
+.admin-row .who { grid-area: who; display: flex; flex-direction: column; }
+.admin-row .who small { color: var(--muted); }
+.admin-row .bal { grid-area: bal; font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 6px; }
+.admin-row .acts { grid-area: acts; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.admin-row .acts input { width: 90px; padding: 6px 8px; }
+@media (max-width: 700px) { .admin-tools { grid-template-columns: 1fr; } }
+
+/* ---- shop rarity ---- */
+.shop-grid .item { position: relative; }
+.shop-grid .item .rar { position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 700; color: #fff; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; text-shadow: 0 1px 0 #0006; }
+.shop-grid .item.legend { box-shadow: 0 0 0 2px #ffb00088, 0 0 14px #ffb00055; }
+.shop-grid .item.mythic { box-shadow: 0 0 0 2px #ff4dd2aa, 0 0 18px #ff4dd277; animation: mythglow 2s ease-in-out infinite; }
+@keyframes mythglow { 50% { box-shadow: 0 0 0 2px #7a5cffaa, 0 0 22px #7a5cff88; } }
+
+/* Impossible difficulty button */
+.seg.diff button.imp { color: #ffb3b3; }
+.seg.diff button.imp.on { background: linear-gradient(#ff3b5c, #8a0020); color: #fff; box-shadow: 0 0 14px #ff2a4d88; }
