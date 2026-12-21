@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=2026-12-20b" />
+  <link rel="stylesheet" href="css/style.css?v=2026-12-21b" />
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -44,6 +44,7 @@
         </div>
       </div>
       <p class="home-hint" id="home-hint"></p>
+      <p class="announce hidden" id="home-announce"></p>
     </div>
   </section>
 
@@ -61,13 +62,13 @@
         <div class="setup-side">
           <h3>Players on this device</h3>
           <div class="seg" id="setup-locals">
-            <button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button>
+            <button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
           </div>
           <div id="setup-local-list" class="local-list"></div>
           <h3>Bots</h3>
           <div class="stepper"><button id="bots-minus">−</button><b id="bots-count">3</b><button id="bots-plus">+</button></div>
           <div class="seg diff" id="setup-diff">
-            <button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button>
+            <button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button><button data-v="impossible" class="imp">💀 Impossible</button>
           </div>
           <h3>Time limit</h3>
           <div class="seg" id="setup-time">
@@ -111,7 +112,7 @@
           <h3>Bots</h3>
           <div class="row-inline">
             <div class="stepper"><button id="lbots-minus">−</button><b id="lbots-count">2</b><button id="lbots-plus">+</button></div>
-            <div class="seg diff" id="lobby-diff"><button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button></div>
+            <div class="seg diff" id="lobby-diff"><button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button><button data-v="impossible" class="imp">💀 Impossible</button></div>
           </div>
           <h3>Time</h3><div class="seg" id="lobby-time"><button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button></div>
           <h3>Powers</h3><div class="seg" id="lobby-powers"><button data-v="on" class="on">⭐ Powers on</button><button data-v="off">🚫 No powers</button></div>
@@ -180,6 +181,26 @@
     </div>
   </section>
 
+  <!-- ================= ADMIN ================= -->
+  <section id="screen-admin" class="screen hidden">
+    <div class="panel wide">
+      <div class="panel-head"><h2>🛡️ Admin</h2><div class="grow"></div><button class="btn small danger" id="admin-logout">Log out</button></div>
+      <p class="note" id="admin-where"></p>
+      <div class="admin-tools">
+        <div class="admin-box">
+          <h3>🎁 Give everyone coins</h3>
+          <div class="row-inline"><input type="number" id="admin-all-amt" value="100" step="50" /><button class="btn gold" id="admin-all-go">Give to all</button></div>
+        </div>
+        <div class="admin-box">
+          <h3>📢 Announcement on the home screen</h3>
+          <div class="row-inline"><input id="admin-ann" maxlength="200" placeholder="e.g. Double coins this weekend!" /><button class="btn play" id="admin-ann-go">Post</button><button class="btn" id="admin-ann-clear">Clear</button></div>
+        </div>
+      </div>
+      <div class="row-inline admin-search"><input id="admin-find" placeholder="🔎 Search players" autocomplete="off" /><button class="btn small" id="admin-reload">↻ Refresh</button></div>
+      <div id="admin-list" class="admin-list"></div>
+    </div>
+  </section>
+
   <!-- ================= AUTH MODAL ================= -->
   <div id="modal-auth" class="modal hidden">
     <div class="panel small-panel">
@@ -202,9 +223,23 @@
   <!-- ================= PAUSE ================= -->
   <div id="modal-pause" class="modal hidden">
     <div class="panel small-panel center">
-      <h2>Paused</h2>
-      <button class="btn big play" id="pause-resume">Resume</button>
-      <button class="btn big" id="pause-quit">Quit to menu</button>
+      <div id="pause-main">
+        <h2>Paused</h2>
+        <button class="btn big play" id="pause-resume">Resume</button>
+        <button class="btn big" id="pause-settings">⚙️ Settings</button>
+        <button class="btn big" id="pause-quit">Quit to menu</button>
+      </div>
+      <div id="pause-set" class="hidden">
+        <div class="panel-head"><button class="back" id="pause-back">←</button><h2>Settings</h2></div>
+        <p class="note">Pick a key set for each player, or press <b>Change</b> to choose your own keys.</p>
+        <div id="pause-controls" class="controls-table"></div>
+        <h3>Sound</h3>
+        <div class="row-inline">
+          <label class="slider">Volume <input type="range" id="pause-volume" min="0" max="1" step="0.05" /></label>
+          <label class="check"><input type="checkbox" id="pause-music" /> Music</label>
+        </div>
+        <button class="btn big play" id="pause-resume2">Resume</button>
+      </div>
     </div>
   </div>
 
@@ -232,19 +267,19 @@
 
   <div id="toast"></div>
 
-  <script src="vendor/peerjs.min.js?v=2026-12-20b"></script>
-  <script src="js/util.js?v=2026-12-20b"></script>
-  <script src="js/physics.js?v=2026-12-20b"></script>
-  <script src="js/maps.js?v=2026-12-20b"></script>
-  <script src="js/ai.js?v=2026-12-20b"></script>
-  <script src="js/game.js?v=2026-12-20b"></script>
-  <script src="js/cosmetics.js?v=2026-12-20b"></script>
-  <script src="js/audio.js?v=2026-12-20b"></script>
-  <script src="js/render.js?v=2026-12-20b"></script>
-  <script src="js/input.js?v=2026-12-20b"></script>
-  <script src="js/account.js?v=2026-12-20b"></script>
-  <script src="js/net.js?v=2026-12-20b"></script>
-  <script src="js/ui.js?v=2026-12-20b"></script>
-  <script src="js/main.js?v=2026-12-20b"></script>
+  <script src="vendor/peerjs.min.js?v=2026-12-21b"></script>
+  <script src="js/util.js?v=2026-12-21b"></script>
+  <script src="js/physics.js?v=2026-12-21b"></script>
+  <script src="js/maps.js?v=2026-12-21b"></script>
+  <script src="js/ai.js?v=2026-12-21b"></script>
+  <script src="js/game.js?v=2026-12-21b"></script>
+  <script src="js/cosmetics.js?v=2026-12-21b"></script>
+  <script src="js/audio.js?v=2026-12-21b"></script>
+  <script src="js/render.js?v=2026-12-21b"></script>
+  <script src="js/input.js?v=2026-12-21b"></script>
+  <script src="js/account.js?v=2026-12-21b"></script>
+  <script src="js/net.js?v=2026-12-21b"></script>
+  <script src="js/ui.js?v=2026-12-21b"></script>
+  <script src="js/main.js?v=2026-12-21b"></script>
 </body>
 </html>

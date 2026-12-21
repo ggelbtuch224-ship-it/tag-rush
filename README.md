@@ -6,6 +6,8 @@
 
 **Also on Netlify:** https://tag-rush1.netlify.app/
 
+**Racing game:** https://superlative-manatee-2b9cc4.netlify.app/
+
 
 A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the clock hits zero.
 
@@ -36,17 +38,19 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
 
   Bots pick powers too and use them at the right moment.
 - **12 power-up pickups:** speed, super jump, double jump, feather, shield, ice blast, lightning, tiny, giant, rocket, slime trap and blink. Every player also has a **dash**.
-- **Bots** at Easy, Medium, Hard and Extreme, with 0–11 bots per match.
-- **Same-device play** for up to 3 players on **one shared screen**. The camera zooms out as players spread apart and zooms back in when they come together.
+- **Bots** at Easy, Medium, Hard, Extreme and 💀 **Impossible**, with 0–11 bots per match. Bots find their way around every map and don't get stuck going back and forth. Impossible bots are faster than you, team up against the real players and dodge tags with a lightning reflex (it recharges in 4 seconds, so that's your chance). A good player wins about 1 game in 100.
+- **Same-device play** for up to 4 players on **one shared screen**. The camera zooms out as players spread apart and zooms back in when they come together.
   - P1: W A D (S = dash, E = power)
   - P2: I J L (K = dash, O = power)
   - P3: arrow keys (Right-Shift = power)
-  - Every key can be changed under Controls.
+  - P4: T F H (G = dash, Y = power)
+  - Every key can be changed under Controls, or in the middle of a game: **pause → ⚙️ Settings** and pick a key set (W A D, I J L, Arrows, T F H) or press any keys you like.
 
 **Secret combo:** hold LEFT + RIGHT + DASH together (A + D + S for player 1), then press JUMP: you get **6 jumps in a row** straight up. Tap JUMP for each one, or just hold it.
 - **Online parties** for different devices: one player creates a party, and the others type its 5-letter code. Your own player always moves on your own screen, so a slow or patchy connection can't pull you back or teleport you. If the connection stalls, the other players pause for a moment and then catch up smoothly.
 - **Accounts with username + password** (no email). They save coins, level, wins and skins.
-- **Shop** with 23 skins, 15 hats and 10 trails, plus a **profile** and a **leaderboard**.
+- **Shop** with 40 skins, 20 hats and 15 trails, from Common to ✨ Legendary and 🌟 Mythic (animated skins like Inferno, Aurora, Holo, Black Hole and Phoenix), plus a **profile** and a **leaderboard**.
+- **Admin account:** the admin can't play; logging in opens an admin panel to give or take coins and XP, unlock everything, reset or delete a player, give coins to everyone, and post an announcement on the home screen.
 - **Touch controls** on phones and tablets.
 
 ## Put it on Netlify
