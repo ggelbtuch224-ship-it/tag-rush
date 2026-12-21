@@ -112,7 +112,7 @@ h3 { font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var
 .code-box { display: flex; align-items: center; justify-content: center; gap: 14px; background: #151a40; border: 3px dashed var(--gold); border-radius: 18px; padding: 12px; font-weight: 600; color: var(--muted); }
 .code-box b { font-size: 44px; letter-spacing: 10px; color: var(--gold); }
 .members { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
-.member { display: flex; align-items: center; gap: 8px; background: #222a5e; border-radius: 12px; padding: 6px 10px; font-weight: 600; }
+.member { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #222a5e; border-radius: 12px; padding: 6px 10px; font-weight: 600; }
 .member canvas { width: 36px; height: 36px; }
 .member small { color: var(--gold); margin-left: auto; }
 .seg.wrap button { font-size: 14px; padding: 6px 10px; }
@@ -265,3 +265,8 @@ body.admin-mode #topbar .coins, body.admin-mode #topbar .level { display: none; 
 /* Impossible difficulty button */
 .seg.diff button.imp { color: #ffb3b3; }
 .seg.diff button.imp.on { background: linear-gradient(#ff3b5c, #8a0020); color: #fff; box-shadow: 0 0 14px #ff2a4d88; }
+
+/* party lobby: host renames guests */
+.member .guest-tag { background: rgba(255,255,255,.12); color: #cfd6ff; }
+.member .rename-btn { margin-top: 0; padding: 3px 8px; font-size: 12px; }
+.member .rename-input { margin-top: 0; width: 110px; padding: 4px 6px; border-radius: 6px; border: 2px solid #ffd23f; background: #1b1f3a; color: #fff; font: inherit; font-size: 13px; text-align: center; }
