@@ -41,7 +41,7 @@
     if (s.locals >= 4 && s.p4) roster.push({ id: 'L3', name: s.p4.name || 'Player 4', kind: 'local', slot: 3, skin: s.p4.skin, hat: 'none', trail: 'dust', power: s.p4.power });
     const nb = needBots(s.mode, roster.length, s.bots);
     roster.push(...botRoster(nb, s.diff, roster.map((r) => r.name)));
-    const cfg = { mapId: pickMap(s.map, roster.length), mode: s.mode, time: s.time, noPowers: s.powers === 'off', noBoxes: s.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
+    const cfg = { mapId: pickMap(s.map, roster.length), mode: s.mode, time: s.time, roundTime: s.round || 30, noPowers: s.powers === 'off', noBoxes: s.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
     begin({ kind: 'local', cfg, game: new TR.Game(cfg), locals: roster.filter((r) => r.kind === 'local'), again: () => app.startLocal(s) });
   };
 
@@ -140,7 +140,7 @@
     const roster = party.members.map((m) => ({ id: m.id, name: m.name, kind: m.id === 'h' ? 'local' : 'remote', slot: 0, skin: m.skin, hat: m.hat, trail: m.trail, power: m.power }));
     const nb = needBots(L.mode, roster.length, L.bots);
     roster.push(...botRoster(nb, L.diff, roster.map((r) => r.name)));
-    const cfg = { mapId: pickMap(L.map, roster.length), mode: L.mode, time: L.time, noPowers: L.powers === 'off', noBoxes: L.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
+    const cfg = { mapId: pickMap(L.map, roster.length), mode: L.mode, time: L.time, roundTime: L.round || 30, noPowers: L.powers === 'off', noBoxes: L.boxes === 'off', seed: (Math.random() * 1e9) | 0, roster };
     const game = new TR.Game(cfg);
     cfg.roster = game.players.map((p) => ({ id: p.id, name: p.name, kind: p.kind === 'bot' ? 'bot' : 'human', skin: p.skin, hat: p.hat, trail: p.trail, team: p.team }));
     party.inGame = true; party.stq = {}; party.viewTick = {};

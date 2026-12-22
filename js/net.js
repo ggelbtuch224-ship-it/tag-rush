@@ -193,7 +193,7 @@
     constructor(cfg, myId) {
       this.cfg = cfg; this.mode = cfg.mode; this.map = TR.mapById(cfg.mapId); this.myId = myId;
       this.snaps = []; this.players = []; this.items = []; this.portals = []; this.traps = [];
-      this.timeLeft = cfg.time; this.phase = 'countdown'; this.round = 1;
+      this.timeLeft = cfg.mode === 'knockout' ? cfg.roundTime || 30 : cfg.time; this.phase = 'countdown'; this.round = 1;
       this.meta = {}; for (const r of cfg.roster) this.meta[r.id] = r;
       this.byId = {};
       this.world = new TR.World(this.map);

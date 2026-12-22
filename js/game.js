@@ -59,7 +59,7 @@
       this.itemT = 2; this.portalT = 5;
       this.phase = 'countdown'; this.phaseT = 3.2; this.lastCount = 4;
       this.round = 1;
-      this.roundLen = cfg.roundTime || 30;
+      this.roundLen = TR.clamp(+cfg.roundTime || 30, 10, 120);
       this.timeLeft = this.mode === 'knockout' ? this.roundLen : cfg.time || 120;
       this.searchCache = {};
       this.noPowers = !!cfg.noPowers; // players chose 'No powers' before the game

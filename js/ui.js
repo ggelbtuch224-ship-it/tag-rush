@@ -8,8 +8,8 @@
 
   const UI = (TR.ui = {
     screen: 'home',
-    setup: Object.assign({ mode: 'classic', map: 'meadow', locals: 1, bots: 3, diff: 'medium', time: 120, powers: 'on', boxes: 'on', team: '', p2: { name: 'Player 2', skin: 'blue' }, p3: { name: 'Player 3', skin: 'green' }, p4: { name: 'Player 4', skin: 'orange' } }, TR.store.get('setup', {})),
-    lobby: Object.assign({ mode: 'classic', map: 'random', bots: 2, diff: 'medium', time: 120, powers: 'on', boxes: 'on' }, TR.store.get('lobby', {})),
+    setup: Object.assign({ mode: 'classic', map: 'meadow', locals: 1, bots: 3, diff: 'medium', time: 120, round: 30, powers: 'on', boxes: 'on', team: '', p2: { name: 'Player 2', skin: 'blue' }, p3: { name: 'Player 3', skin: 'green' }, p4: { name: 'Player 4', skin: 'orange' } }, TR.store.get('setup', {})),
+    lobby: Object.assign({ mode: 'classic', map: 'random', bots: 2, diff: 'medium', time: 120, round: 30, powers: 'on', boxes: 'on' }, TR.store.get('lobby', {})),
   });
 
   if (!UI.setup.p4) UI.setup.p4 = { name: 'Player 4', skin: 'orange' };
@@ -113,6 +113,9 @@
     segBind('#setup-locals', s.locals, (v) => { s.locals = +v; UI.renderSetup(); });
     segBind('#setup-diff', s.diff, (v) => { s.diff = v; UI.renderSetup(); });
     segBind('#setup-time', s.time, (v) => { s.time = +v; UI.renderSetup(); });
+    segBind('#setup-round', s.round || 30, (v) => { s.round = +v; UI.renderSetup(); }); // Knockout: how long each round is
+    $('#setup-round-wrap').classList.toggle('hidden', s.mode !== 'knockout');
+    $('#setup-time-wrap').classList.toggle('hidden', s.mode === 'knockout');
     segBind('#setup-powers', s.powers || 'on', (v) => { s.powers = v; UI.renderSetup(); });
     segBind('#setup-boxes', s.boxes || 'on', (v) => { s.boxes = v; UI.renderSetup(); });
     segBind('#setup-team', s.team, (v) => { s.team = v; UI.renderSetup(); });
@@ -494,6 +497,9 @@
       segBind('#lobby-map', L.map, (v) => { L.map = v; upd(); });
       segBind('#lobby-diff', L.diff, (v) => { L.diff = v; upd(); });
       segBind('#lobby-time', L.time, (v) => { L.time = +v; upd(); });
+      segBind('#lobby-round', L.round || 30, (v) => { L.round = +v; upd(); });
+      $('#lobby-round-wrap').classList.toggle('hidden', L.mode !== 'knockout');
+      $('#lobby-time-wrap').classList.toggle('hidden', L.mode === 'knockout');
       segBind('#lobby-powers', L.powers || 'on', (v) => { L.powers = v; upd(); });
       segBind('#lobby-boxes', L.boxes || 'on', (v) => { L.boxes = v; upd(); });
       $('#lbots-count').textContent = L.bots;
@@ -502,7 +508,7 @@
       $('#lobby-start').onclick = () => app.hostStart();
     } else {
       const s = party.settings;
-      $('#lobby-wait').textContent = s ? `Waiting for the host to start… (${TR.MODES[s.mode] ? TR.MODES[s.mode].name : ''} · ${s.map === 'random' ? 'Random map' : TR.mapById(s.map).name} · ${s.bots} bots${s.powers === 'off' ? ' · no powers' : ''}${s.boxes === 'off' ? ' · no boxes' : ''})` : 'Waiting for the host to start…';
+      $('#lobby-wait').textContent = s ? `Waiting for the host to start… (${TR.MODES[s.mode] ? TR.MODES[s.mode].name : ''} · ${s.map === 'random' ? 'Random map' : TR.mapById(s.map).name} · ${s.bots} bots${s.mode === 'knockout' ? ' · ' + (s.round || 30) + 's rounds' : ''}${s.powers === 'off' ? ' · no powers' : ''}${s.boxes === 'off' ? ' · no boxes' : ''})` : 'Waiting for the host to start…';
     }
   };
 
