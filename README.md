@@ -18,7 +18,7 @@ A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the cloc
 - **3 modes:**
   - **Classic Tag:** whoever is IT when time runs out loses.
   - **Tag-backs:** after you get tagged you have to wait 1 second before you can tag back the person who tagged you.
-  - **Knockout:** whoever is IT at the end of each round is out; last one standing wins.
+  - **Knockout:** whoever is IT at the end of each round is out; last one standing wins. Pick how long each round is: 15, 20, 30, 45 or 60 seconds.
   - **Freeze Tag:** two teams with a timer. Red is IT: tag a Blue player and they freeze in place until a Blue teammate touches them. Red wins as soon as every Blue player is frozen; Blue wins if the time runs out first. At least 3 Red vs 4 Blue, and bots fill the empty spots.
 - **Powers you choose before the match:** each player picks one of 10 powers and uses it with their POWER key. After each use it recharges.
 - **Choose before the game:** on the setup screen (or in the party lobby) pick **⭐ Powers on / 🚫 No powers** and, separately, **🎁 Boxes on / 🚫 No boxes**. Turn both off for a pure tag match.

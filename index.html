@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=2026-12-21d" />
+  <link rel="stylesheet" href="css/style.css?v=2026-12-21e" />
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -70,10 +70,11 @@
           <div class="seg diff" id="setup-diff">
             <button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button><button data-v="impossible" class="imp">💀 Impossible</button>
           </div>
-          <h3>Time limit</h3>
+          <div id="setup-round-wrap" class="hidden"><h3>Round length</h3><div class="seg" id="setup-round"><button data-v="15">15s</button><button data-v="20">20s</button><button data-v="30" class="on">30s</button><button data-v="45">45s</button><button data-v="60">60s</button></div></div>
+          <div id="setup-time-wrap"><h3>Time limit</h3>
           <div class="seg" id="setup-time">
             <button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button>
-          </div>
+          </div></div>
           <h3>Powers</h3><div class="seg" id="setup-powers"><button data-v="on" class="on">⭐ Powers on</button><button data-v="off">🚫 No powers</button></div>
           <h3>Power-up boxes</h3><div class="seg" id="setup-boxes"><button data-v="on" class="on">🎁 Boxes on</button><button data-v="off">🚫 No boxes</button></div>
           <div id="setup-team-wrap" class="hidden">
@@ -114,7 +115,8 @@
             <div class="stepper"><button id="lbots-minus">−</button><b id="lbots-count">2</b><button id="lbots-plus">+</button></div>
             <div class="seg diff" id="lobby-diff"><button data-v="easy">Easy</button><button data-v="medium" class="on">Medium</button><button data-v="hard">Hard</button><button data-v="extreme">Extreme</button><button data-v="impossible" class="imp">💀 Impossible</button></div>
           </div>
-          <h3>Time</h3><div class="seg" id="lobby-time"><button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button></div>
+          <div id="lobby-time-wrap"><h3>Time</h3><div class="seg" id="lobby-time"><button data-v="60">60s</button><button data-v="90">90s</button><button data-v="120" class="on">120s</button><button data-v="180">180s</button></div></div>
+          <div id="lobby-round-wrap" class="hidden"><h3>Round length</h3><div class="seg" id="lobby-round"><button data-v="15">15s</button><button data-v="20">20s</button><button data-v="30" class="on">30s</button><button data-v="45">45s</button><button data-v="60">60s</button></div></div>
           <h3>Powers</h3><div class="seg" id="lobby-powers"><button data-v="on" class="on">⭐ Powers on</button><button data-v="off">🚫 No powers</button></div>
           <h3>Power-up boxes</h3><div class="seg" id="lobby-boxes"><button data-v="on" class="on">🎁 Boxes on</button><button data-v="off">🚫 No boxes</button></div>
           <button class="btn big play" id="lobby-start">START MATCH ▶</button>
@@ -267,19 +269,19 @@
 
   <div id="toast"></div>
 
-  <script src="vendor/peerjs.min.js?v=2026-12-21d"></script>
-  <script src="js/util.js?v=2026-12-21d"></script>
-  <script src="js/physics.js?v=2026-12-21d"></script>
-  <script src="js/maps.js?v=2026-12-21d"></script>
-  <script src="js/ai.js?v=2026-12-21d"></script>
-  <script src="js/game.js?v=2026-12-21d"></script>
-  <script src="js/cosmetics.js?v=2026-12-21d"></script>
-  <script src="js/audio.js?v=2026-12-21d"></script>
-  <script src="js/render.js?v=2026-12-21d"></script>
-  <script src="js/input.js?v=2026-12-21d"></script>
-  <script src="js/account.js?v=2026-12-21d"></script>
-  <script src="js/net.js?v=2026-12-21d"></script>
-  <script src="js/ui.js?v=2026-12-21d"></script>
-  <script src="js/main.js?v=2026-12-21d"></script>
+  <script src="vendor/peerjs.min.js?v=2026-12-21e"></script>
+  <script src="js/util.js?v=2026-12-21e"></script>
+  <script src="js/physics.js?v=2026-12-21e"></script>
+  <script src="js/maps.js?v=2026-12-21e"></script>
+  <script src="js/ai.js?v=2026-12-21e"></script>
+  <script src="js/game.js?v=2026-12-21e"></script>
+  <script src="js/cosmetics.js?v=2026-12-21e"></script>
+  <script src="js/audio.js?v=2026-12-21e"></script>
+  <script src="js/render.js?v=2026-12-21e"></script>
+  <script src="js/input.js?v=2026-12-21e"></script>
+  <script src="js/account.js?v=2026-12-21e"></script>
+  <script src="js/net.js?v=2026-12-21e"></script>
+  <script src="js/ui.js?v=2026-12-21e"></script>
+  <script src="js/main.js?v=2026-12-21e"></script>
 </body>
 </html>
