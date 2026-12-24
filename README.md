@@ -8,6 +8,8 @@
 
 **Racing game:** https://superlative-manatee-2b9cc4.netlify.app/
 
+**Detective game (Who's Lying?):** https://inquisitive-tartufo-018fca.netlify.app/
+
 
 A fast 2D tag game for the browser. Run, jump and tag. Don't be IT when the clock hits zero.
 
